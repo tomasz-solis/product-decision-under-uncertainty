@@ -201,3 +201,12 @@ explores when public signals (Google Trends, Reddit sentiment) diverge from
 actual business outcomes - an earlier study in descriptive analysis and
 causal framing. The two projects together trace the arc from post-hoc signal
 analysis to prescriptive decision support.
+
+## Part of the Product Decision Lab
+
+This is one of three headline projects in my
+[Product Decision Lab](https://github.com/tomasz-solis/product-decision-lab) —
+measurement readiness, experimentation, and decision analysis for product teams deciding
+under uncertainty.
+
+Tomasz Solis — [LinkedIn](https://www.linkedin.com/in/tomaszsolis) · [GitHub](https://github.com/tomasz-solis)
