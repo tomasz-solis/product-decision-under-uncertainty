@@ -49,7 +49,7 @@ def test_app_source_uses_selected_run_language() -> None:
     assert "Freshness status" in source
     assert "full-option switch frontier" in source
     assert "st.warning" in source
-    assert 'st.title("Product Decision Under Uncertainty")' in source
+    assert '<h1 class="app-hero__title">Product Decision Under Uncertainty</h1>' in source
     assert "use_container_width" not in source
 
 

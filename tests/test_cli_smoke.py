@@ -37,7 +37,7 @@ def test_streamlit_app_smoke_runs_without_exceptions() -> None:
         "from streamlit.testing.v1 import AppTest\n"
         "app = AppTest.from_file('app.py')\n"
         "app.run(timeout=150)\n"
-        "assert [title.value for title in app.title] == ['Product Decision Under Uncertainty']\n"
+        "assert any('app-hero__title' in str(md.value) for md in app.markdown)\n"
         "assert 'Guardrail eligibility' in [item.value for item in app.subheader]\n"
         "assert 'Published-case stability' in [item.value for item in app.subheader]\n"
         "assert len(app.exception) == 0\n"
