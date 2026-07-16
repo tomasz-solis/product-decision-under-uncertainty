@@ -4,8 +4,6 @@
     --app-bg-deep: var(--ds-bg-deep);
     --panel-bg: var(--ds-card-bg);
     --panel-border: var(--ds-card-border);
-    --panel-shadow: rgba(15, 23, 42, 0.08);
-    --panel-shadow-strong: rgba(15, 23, 42, 0.14);
     --ink: var(--ds-ink);
     --muted: var(--ds-muted);
     --accent: var(--ds-blue);
@@ -153,18 +151,20 @@ h1 {
 }
 
 [data-testid="stTabs"] button[role="tab"] {
-    border-radius: 999px;
+    border-radius: var(--ds-radius-pill);
     border: 1px solid var(--panel-border);
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(12px);
+    background: var(--panel-bg);
     padding: 0.45rem 0.95rem;
-    transition: all 140ms ease;
+    transition: border-color 140ms ease-out, background 140ms ease-out;
+}
+
+[data-testid="stTabs"] button[role="tab"]:hover[aria-selected="false"] {
+    border-color: rgba(16, 19, 26, 0.24);
 }
 
 [data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
     background: var(--ink);
     border-color: var(--ink);
-    box-shadow: 0 14px 28px rgba(15, 23, 42, 0.16);
 }
 
 [data-testid="stTabs"] button[role="tab"] p {
@@ -177,15 +177,16 @@ h1 {
     color: #ffffff;
 }
 
+/* Flat at rest: the hairline border and the tonal step from the field do the work.
+   Depth is reserved for the hero, overlays, and hover. See DESIGN.md, The Flat-At-Rest Rule. */
 [data-testid="stPlotlyChart"],
 [data-testid="stDataFrame"],
 [data-testid="stExpander"],
 [data-testid="stMetric"] {
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
-    border-radius: 24px;
-    box-shadow: 0 18px 48px var(--panel-shadow);
-    animation: surface-in 420ms ease both;
+    border-radius: var(--ds-radius-card);
+    animation: surface-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 [data-testid="stPlotlyChart"] {
@@ -207,20 +208,19 @@ h1 {
 }
 
 .note-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(247, 250, 255, 0.94));
+    background: var(--panel-bg);
     border: 1px solid var(--panel-border);
-    border-radius: 22px;
+    border-radius: var(--ds-radius-card);
     padding: 1rem 1.05rem;
     margin: 0 0 0.95rem 0;
-    box-shadow: 0 16px 36px rgba(15, 23, 42, 0.08);
-    animation: surface-in 420ms ease both;
+    animation: surface-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Sentence case, not an uppercase tracked eyebrow. The hero kicker is the one
+   eyebrow this system allows; see DESIGN.md, The Eyebrow Rule. */
 .note-card__title {
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.82rem;
+    font-weight: 600;
     color: var(--accent-strong);
     margin: 0 0 0.5rem 0;
 }
@@ -239,30 +239,16 @@ h1 {
 }
 
 .metric-card {
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(247, 250, 255, 0.94));
-    border: 1px solid rgba(15, 23, 42, 0.07);
-    border-radius: 24px;
-    box-shadow: 0 22px 48px var(--panel-shadow);
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--ds-radius-card);
     padding: 1rem 1.05rem;
-    position: relative;
-    overflow: hidden;
-    animation: surface-in 420ms ease both;
-}
-
-.metric-card::before {
-    content: "";
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: 100%;
-    height: 4px;
-    background: linear-gradient(90deg, var(--accent) 0%, #7aa2ff 100%);
+    animation: surface-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .metric-card__label {
-    font-size: 0.74rem;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 0.82rem;
+    font-weight: 600;
     color: var(--muted);
     margin: 0 0 0.35rem 0;
 }
@@ -291,16 +277,16 @@ h1 {
     color: var(--ink);
     padding: 0.7rem 1.15rem;
     font-weight: 600;
-    box-shadow: 0 10px 24px rgba(79, 109, 255, 0.08);
-    transition: transform 120ms ease, box-shadow 120ms ease;
+    transition: transform 140ms ease-out, box-shadow 140ms ease-out, border-color 140ms ease-out;
 }
 
+/* The lift is the hover state, not the resting state. */
 .stButton button:hover,
 .stDownloadButton button:hover {
     transform: translateY(-1px);
     border-color: rgba(79, 109, 255, 0.34);
     color: var(--accent-strong);
-    box-shadow: 0 16px 34px rgba(79, 109, 255, 0.12);
+    box-shadow: 0 12px 24px rgba(79, 109, 255, 0.12);
 }
 
 .stButton button p,
@@ -325,7 +311,10 @@ hr {
     background: #ffffff !important;
     color: var(--ink) !important;
     border: 1px solid rgba(255, 255, 255, 0.5) !important;
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.28) !important;
+    /* Flat at rest: the solid white chip and its hairline border separate it from
+       the dark console; the hover lift (.stButton button:hover) supplies the depth.
+       See DESIGN.md, The Flat-At-Rest Rule. */
+    box-shadow: none !important;
 }
 
 [data-testid="stSidebar"] .stButton button p,
