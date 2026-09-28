@@ -4,21 +4,21 @@
   "delta_rows": [
     {
       "delta_spearman_corr": -0.678528,
-      "interpretation_note": "Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds.",
+      "interpretation_note": "Descriptive: how closely this parameter moves with the payoff gap.",
       "parameter": "extension_uptake",
       "sampled_max_value": 0.499426,
       "sampled_min_value": 0.100785
     },
     {
       "delta_spearman_corr": -0.464008,
-      "interpretation_note": "Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds.",
+      "interpretation_note": "Descriptive: how closely this parameter moves with the payoff gap.",
       "parameter": "extension_value_per_uptake_eur",
       "sampled_max_value": 6.9667,
       "sampled_min_value": 2.031737
     },
     {
       "delta_spearman_corr": 0.44586,
-      "interpretation_note": "Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds.",
+      "interpretation_note": "Descriptive: how closely this parameter moves with the payoff gap.",
       "parameter": "baseline_failure_rate",
       "sampled_max_value": 0.149833,
       "sampled_min_value": 0.040925

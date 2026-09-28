@@ -1,39 +1,22 @@
-# Economic Terms
+# Economic terms
 
-This page defines the monetized terms in the model so the value stack can be challenged without guessing what each bucket contains.
+What each money term in the model covers, so the value stack can be challenged without guessing.
 
-## Direct unit economics
+| Term | What it covers | What it doesn't cover |
+|---|---|---|
+| `value_per_success_eur` | Value created when one unit succeeds. The base pool that can be recovered, retained or uplifted. | |
+| `cost_per_failure_eur` | Direct cost of one failed unit: support, retries, manual recovery. | |
+| `failure_to_churn_rel` | Customer-side value lost because of the failure: trust damage, delayed conversion, lost retention on the affected unit. | Engineering time, on-call load, ongoing platform drag. |
+| `do_nothing_drift_cost_eur` | Ongoing internal drag from keeping the legacy path: firefighting, coordination overhead, workarounds, even when no specific unit fails. | Customer-side revenue loss, so it doesn't double count `failure_to_churn_rel`. |
+| `extension_value_per_uptake_eur` | Extra value for adopters of the feature extension. Convenience value, not recovered reliability. | |
+| `new_capability_uplift` | Relative uplift on successful volume from the new capability. Upside after a success, not failure avoided. | |
 
-- `value_per_success_eur`
-  Value created when one unit succeeds. This is the base value pool that can be recovered, retained, or uplifted.
-- `cost_per_failure_eur`
-  Direct operational cost of one failed unit. This covers support, retries, and manual recovery tied to that failure.
+## Example
 
-## Customer-harm term
+When one checkout fails:
 
-- `failure_to_churn_rel`
-  Downstream value loss caused by the affected failure itself. It stands for trust damage, delayed conversion, or retention loss on the exposed unit.
-  It does not include internal engineering time, on-call load, or recurring platform drag.
+- `cost_per_failure_eur` is the direct cost of recovering it.
+- `failure_to_churn_rel * value_per_success_eur` is the customer-side loss if the failure damages that user's trust.
+- `do_nothing_drift_cost_eur` plays no part in that single event. It is the background cost of living with an unstable platform over time.
 
-## Internal-drag term
-
-- `do_nothing_drift_cost_eur`
-  Ongoing internal operating drag from keeping the legacy path in place. It covers firefighting, coordination overhead, and workaround cost that accrue even outside a specific failed unit.
-  It does not include customer-side revenue loss. That is why it can sit beside `failure_to_churn_rel` without double counting the same harm.
-
-## Option-specific value terms
-
-- `extension_value_per_uptake_eur`
-  Extra adopter-side value created by the feature extension. This is additive convenience value, not recovered reliability value.
-- `new_capability_uplift`
-  Relative uplift on successful volume from the new capability. This is upside created after a success, not failure avoided.
-
-## Worked example
-
-If one checkout fails:
-
-- `cost_per_failure_eur` captures the direct recovery cost of that failed checkout.
-- `failure_to_churn_rel * value_per_success_eur` captures the customer-side value loss if that failure damages trust for the affected user.
-- `do_nothing_drift_cost_eur` does nothing in that single-event calculation. It is the background operating drag of living with the unstable platform over time.
-
-That is the intended split throughout the simulator and formula appendix.
+The simulator and the formulas use this split everywhere.

@@ -1,13 +1,9 @@
-# Evidence Artifacts
+# Evidence artifacts
 
-This folder holds the derived evidence outputs that sit between raw public files and modeled assumptions.
+Derived evidence that sits between raw public files and the modelled assumptions.
 
-## Intended contents
+- Profiling summaries from [../../scripts/profile_public_evidence.py](../../scripts/profile_public_evidence.py).
+- Candidate values from [../../scripts/build_parameter_candidates.py](../../scripts/build_parameter_candidates.py).
+- Small derived tables that justify modelled ranges.
 
-- profiling summaries produced by [../../scripts/profile_public_evidence.py](../../scripts/profile_public_evidence.py)
-- candidate metrics or priors produced by [../../scripts/build_parameter_candidates.py](../../scripts/build_parameter_candidates.py)
-- small derived tables that justify modeled ranges or priors
-
-## Current status
-
-No public source is registered yet, so the checked-in evidence artifacts are empty-state outputs by design.
+Current state: one public source is profiled (the HM Land Registry proxy), and it gives one ready candidate, for `baseline_failure_rate`. The other three targets are waiting for a source.

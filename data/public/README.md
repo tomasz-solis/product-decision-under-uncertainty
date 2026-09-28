@@ -1,23 +1,21 @@
-# Public Data Staging
+# Public data
 
-Put raw public source files here when the first calibration slice arrives.
+Raw public source files. One is checked in: the HM Land Registry completion benchmark, a proxy for `baseline_failure_rate`.
 
-## What belongs here
+## What goes here
 
-- raw CSV, parquet, or JSON files from public sources
-- a matching manifest entry in [sources.yaml](sources.yaml)
-- enough metadata to reproduce the fetch or manual extract step
+- Raw CSV, parquet or JSON files from public sources.
+- A matching entry in [sources.yaml](sources.yaml).
+- Enough metadata to repeat the download or manual extract.
 
-## Minimum expectation
+Each dataset needs:
 
-Each dataset added here should include:
+- The source URL or publication name.
+- The extraction date.
+- A license or usage note.
+- A short note on which assumption it informs.
+- An `expected_schema` entry in [sources.yaml](sources.yaml).
 
-- source URL or publication name
-- extraction date
-- license or usage note
-- a short explanation of which assumption family it informs
-- an `expected_schema` entry in [sources.yaml](sources.yaml)
+## After adding data
 
-## Next step after adding data
-
-Run [../../scripts/profile_public_evidence.py](../../scripts/profile_public_evidence.py), then [../../scripts/build_parameter_candidates.py](../../scripts/build_parameter_candidates.py). Those scripts validate the manifest against the files, profile the raw data, and write derived artifacts into [../../artifacts/evidence/public_data_profile.md](../../artifacts/evidence/public_data_profile.md) and [../../artifacts/evidence/parameter_candidates.md](../../artifacts/evidence/parameter_candidates.md).
+Run [../../scripts/profile_public_evidence.py](../../scripts/profile_public_evidence.py), then [../../scripts/build_parameter_candidates.py](../../scripts/build_parameter_candidates.py). They check the manifest against the files, profile the raw data and write [../../artifacts/evidence/public_data_profile.md](../../artifacts/evidence/public_data_profile.md) and [../../artifacts/evidence/parameter_candidates.md](../../artifacts/evidence/parameter_candidates.md).

@@ -1,38 +1,36 @@
-# Formula Appendix
+# Formulas
 
-This appendix gives the compact equation view of the current model.
+The model's equations in compact form.
 
 ## Shared terms
 
-- `V`: annual volume in units from `simulation.annual_volume`
-- `T`: time horizon in years from `simulation.time_horizon_years`
-- `r`: annual discount rate from `simulation.discount_rate_annual`
-- `f`: `baseline_failure_rate`
-- `v`: `value_per_success_eur`
-- `c_f`: `cost_per_failure_eur`
-- `c_churn`: `failure_to_churn_rel`
-- `p_reg`: `regression_event_prob`
-- `L_reg`: `regression_event_cost_eur`
-- `D`: `do_nothing_drift_cost_eur` for internal operating drag only
+| Symbol | Meaning |
+|---|---|
+| `V` | Annual volume in units (`simulation.annual_volume`) |
+| `T` | Horizon in years (`simulation.time_horizon_years`) |
+| `r` | Annual discount rate (`simulation.discount_rate_annual`) |
+| `f` | `baseline_failure_rate` |
+| `v` | `value_per_success_eur` |
+| `c_f` | `cost_per_failure_eur` |
+| `c_churn` | `failure_to_churn_rel` |
+| `p_reg` | `regression_event_prob` |
+| `L_reg` | `regression_event_cost_eur` |
+| `D` | `do_nothing_drift_cost_eur`, internal drag only |
 
 ## Timing terms
 
-For each intervention option `o`:
+For each intervention option `o`, computed on a monthly grid:
 
-- `delay_o`: `*_launch_delay_months`
-- `ramp_o`: `*_benefit_ramp_months`
-- `k_o`: `*_cost_overrun_multiplier`
-- `B_o`: discounted equivalent benefit-years after applying launch delay and ramp
-- `A_o`: discounted equivalent active-years after launch
-- `R_o`: discounted equivalent residual-drift years before full effect
+| Symbol | Meaning |
+|---|---|
+| `delay_o` | `*_launch_delay_months` |
+| `ramp_o` | `*_benefit_ramp_months` |
+| `k_o` | `*_cost_overrun_multiplier` |
+| `B_o` | Discounted benefit-years after launch delay and ramp |
+| `A_o` | Discounted active years after launch |
+| `R_o` | Discounted years of remaining drift before full effect |
 
-Those timing weights are computed on a monthly grid.
-
-The cost buckets are intentionally separate:
-
-- `c_f` is direct failure cost
-- `c_churn * v` is customer-side value loss caused by a failure
-- `D` is background internal drift cost and excludes customer harm
+The cost buckets are kept apart on purpose: `c_f` is direct failure cost, `c_churn * v` is customer-side loss from a failure, and `D` is background internal drift with no customer harm in it.
 
 ## Do Nothing
 

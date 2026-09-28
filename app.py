@@ -456,7 +456,7 @@ def metric_dictionary_sections() -> dict[str, pd.DataFrame]:
                 {
                     "Term": "Expected value",
                     "Meaning": "The average discounted outcome across all simulated worlds.",
-                    "How to use it": "This is the central value metric, but it should be read together with downside and regret.",
+                    "How to use it": "The central value metric. Read it together with downside and regret.",
                 },
                 {
                     "Term": "Downside P05",
@@ -494,12 +494,12 @@ def metric_dictionary_sections() -> dict[str, pd.DataFrame]:
                 },
                 {
                     "Term": "Delta rho",
-                    "Meaning": "A descriptive rank association between a parameter and the selected-minus-comparison payoff gap.",
+                    "Meaning": "Descriptive: how closely a parameter moves with the payoff gap between the selected and comparison options.",
                     "How to use it": "This helps explain the diagnostic comparison, but it does not define policy.",
                 },
                 {
                     "Term": "Selected-vs-best-excluded payoff diagnostic",
-                    "Meaning": "A descriptive view of what moves the gap between the recommendation and its honest comparison option.",
+                    "Meaning": "Descriptive: what moves the gap between the recommendation and its closest alternative.",
                     "How to use it": "Use it to understand the contest around the current decision, not to set thresholds.",
                 },
             ]
@@ -514,7 +514,7 @@ def metric_dictionary_sections() -> dict[str, pd.DataFrame]:
                 {
                     "Term": "Freshness status",
                     "Meaning": "Whether the checked-in governance artifacts still match the current code, config, and dependency state.",
-                    "How to use it": "Treat a stale status as a governance warning, not just a cosmetic mismatch.",
+                    "How to use it": "A stale status is a real warning, not a cosmetic mismatch.",
                 },
                 {
                     "Term": "Assumption manifest",
@@ -742,16 +742,16 @@ def _resolve_data_source() -> tuple[Path, str, str | None]:
     """Render the data-source controls and return (config_path, cache_key, error).
 
     Sources in precedence order: a freshly uploaded ``config.yaml``, a config built from the
-    no-YAML form, or the built-in case — with an optional evidence-backed overlay on top.
+    no-YAML form, or the built-in case, with an optional evidence-backed overlay on top.
     Anything that fails validation falls back to the built-in case with a readable reason.
     """
 
     with st.sidebar:
         st.header("Data source")
         st.caption(
-            "Explore the built-in checkout case, upload your own config.yaml, or build one "
-            "below — all re-parameterize this four-option platform-investment model with your "
-            "own costs, volumes, rates, scenarios, and risk guardrails."
+            "Use the built-in checkout case, upload your own config.yaml, or build one below. "
+            "Each runs the same four-option model with your own costs, volumes, rates, scenarios "
+            "and guardrails."
         )
         uploaded = st.file_uploader(
             "Upload config.yaml",
@@ -787,9 +787,9 @@ def _resolve_data_source() -> tuple[Path, str, str | None]:
             return (
                 Path(CONFIG_PATH),
                 "default",
-                "We couldn't use that config file. Check it against the template — every "
-                "required parameter present, distributions well-formed, values in range — "
-                "then re-upload. Showing the built-in case for now.",
+                "We couldn't use that config file. Check it against the template (every required "
+                "parameter present, distributions well formed, values in range) and upload it "
+                "again. Showing the built-in case for now.",
             )
         base = (base_path, sha256(raw).hexdigest())
     elif form_result is not None:
@@ -826,8 +826,8 @@ def build_decision_brief(
 
     rec_lines = recommendation_lines(outputs.recommendation, outputs.summary, current_metadata)
     verdict = _verdict_line(outputs.recommendation)
-    policy_line = f"Guardrails — {format_guardrails(selected_policy)}."
-    title = f"Decision brief — {current_metadata.get('scenario_label', 'Published case')}"
+    policy_line = f"Guardrails: {format_guardrails(selected_policy)}."
+    title = f"Decision brief: {current_metadata.get('scenario_label', 'Published case')}"
     tables = {
         "Option payoffs": summary_display_table(outputs.summary),
         "Guardrail eligibility": eligibility_display_table(outputs.policy_eligibility),
@@ -1102,8 +1102,8 @@ def _render_sidebar(
 
         st.markdown("**Policy guardrails**")
         st.caption(
-            "These encode the team's risk tolerance. Move them to see what would "
-            "change the call — the recommendation, charts, and frontier update live."
+            "These set the team's risk tolerance. Move them to see what would change the call; "
+            "the recommendation, charts and frontier update live."
         )
         floor_value = float(default_policy.minimum_p05_value_eur)
         regret_value = float(default_policy.maximum_mean_regret_eur)
@@ -1112,14 +1112,14 @@ def _render_sidebar(
         regret_lo, regret_hi = guardrail_widget_bounds(regret_value, 0.0, 2_000_000.0)
         tolerance_lo, tolerance_hi = guardrail_widget_bounds(tolerance_value, 0.0, 1_000_000.0)
         minimum_p05_value_eur = st.number_input(
-            "Downside floor — keep P05 at or above (EUR)",
+            "Downside floor: keep P05 at or above (EUR)",
             min_value=floor_lo,
             max_value=floor_hi,
             value=floor_value,
             step=25_000.0,
         )
         maximum_mean_regret_eur = st.number_input(
-            "Regret cap — keep mean regret at or below (EUR)",
+            "Regret cap: keep mean regret at or below (EUR)",
             min_value=regret_lo,
             max_value=regret_hi,
             value=regret_value,
@@ -1174,12 +1174,12 @@ def _verdict_line(recommendation: RecommendationResult) -> str:
 
     label = labeled_option(recommendation.selected_option)
     if recommendation.selected_reason_type == "guardrails_relaxed_highest_ev":
-        return f"We recommend {label} — the least-bad option, because no option clears both safety bars."
+        return f"We recommend {label}, the least bad option. No option clears both guardrails."
     if recommendation.selected_reason_type == "only_option_passing_guardrails":
-        return f"We recommend {label} — the only option that clears both safety bars."
+        return f"We recommend {label}, the only option that clears both guardrails."
     if recommendation.selected_reason_type == "ev_tolerance_override":
-        return f"We recommend {label} — within the EV-tolerance band it wins the lower-regret tie-break."
-    return f"We recommend {label} — it clears both guardrails and leads on expected value."
+        return f"We recommend {label}. It is inside the EV tolerance band and wins on lower regret."
+    return f"We recommend {label}. It clears both guardrails and leads on expected value."
 
 
 def _render_run_summary(
@@ -1247,23 +1247,36 @@ def _render_hero_section(outputs: AppOutputs, current_metadata: dict[str, Any]) 
         st.subheader("Recommendation")
         st.markdown(f"### {_verdict_line(outputs.recommendation)}")
         render_section_copy(
-            "Start here for the decision call, the core value and risk numbers, and the honest comparison against the nearest alternative."
+            
+                "The call, the core value and risk numbers, and how it compares with the nearest "
+                "alternative."
+            
         )
         render_recommendation_summary(outputs, current_metadata)
     with hero_right:
         render_note_card(
             "How to use this page",
-            "Read the recommendation first, then use Guardrail eligibility and Policy frontier to understand why the rule selected it. Use Driver analysis and Published-case stability to judge how fragile the call is.",
+            (
+                "Read the recommendation first. Guardrail eligibility and Policy frontier show "
+                "why the rule picked it. Driver analysis and Published-case stability show how "
+                "fragile it is."
+            ),
         )
         render_note_card(
             "Metric dictionary",
-            "If a phrase sounds internal, use the Metric dictionary tab below. It explains which numbers are policy-defining and which are descriptive only.",
+            (
+                "If a term is unclear, check the Metric dictionary tab. It marks which numbers "
+                "define the policy and which only describe."
+            ),
         )
 
     st.divider()
     st.subheader("Payoff distribution")
     render_section_copy(
-        "Each option is shown as a range from P05 to P95. The circle marks expected value and the diamond marks the median, so you can separate central value from tail risk."
+        
+            "Each option is a range from P05 to P95. The circle is expected value and the "
+            "diamond is the median, so central value and tail risk are easy to tell apart."
+        
     )
     render_plotly_figure(
         create_ranked_payoff_profile(
@@ -1275,7 +1288,10 @@ def _render_hero_section(outputs: AppOutputs, current_metadata: dict[str, Any]) 
     st.dataframe(summary_display_table(outputs.summary), width="stretch", hide_index=True)
     render_note_card(
         "Read this chart",
-        "A wider range means more uncertainty. A higher P05 means a safer downside. Use the table below the chart when you need exact numbers rather than visual ranking.",
+        (
+            "A wider range means more uncertainty. A higher P05 means a safer downside. The "
+            "table below has the exact numbers."
+        ),
     )
 
 
@@ -1288,10 +1304,13 @@ def _render_policy_section(
 
     st.subheader("Guardrail eligibility")
     render_section_copy(
-        "An option stays eligible only if its downside P05 stays above the floor and its mean regret stays below the cap. This is the policy-defining filter, not just a descriptive chart."
+        
+            "An option stays eligible only if its P05 is above the floor and its mean regret is "
+            "below the cap. This filter defines the policy."
+        
     )
     st.caption(
-        f"Active guardrails — {format_guardrails(decision_policy)}. Adjust them in the sidebar."
+        f"Active guardrails: {format_guardrails(decision_policy)}. Change them in the sidebar."
     )
     render_plotly_figure(
         create_guardrail_chart(
@@ -1314,7 +1333,10 @@ def _render_policy_section(
 
     st.subheader("Policy frontier")
     render_section_copy(
-        "The frontier shows how far each threshold could move before the recommendation changes. It answers the practical question: how much policy slack do we really have?"
+        
+            "How far each threshold can move before the recommendation changes, which is how "
+            "much slack the policy really has."
+        
     )
     render_plotly_figure(
         create_frontier_switch_chart(
@@ -1330,7 +1352,10 @@ def _render_policy_section(
 
     st.subheader("Scenario comparison")
     render_section_copy(
-        "This compares the options across declared business scenarios so you can see whether the recommendation is a single-scenario artifact or a broader pattern."
+        
+            "The options across the declared business scenarios, to show whether the "
+            "recommendation holds beyond one scenario."
+        
     )
     render_plotly_figure(create_scenario_comparison(outputs.scenario_results, scenario_metadata))
     st.dataframe(
@@ -1350,7 +1375,10 @@ def _render_analysis_section(
 
     st.subheader("Driver analysis")
     render_section_copy(
-        "Partial rank correlation estimates which assumptions really move the selected option after controlling for the others. This is where to look when you want to know what could change the call."
+        
+            "Partial rank correlation estimates which assumptions move the selected option after "
+            "controlling for the others. Look here for what could change the call."
+        
     )
     selected_option = st.selectbox(
         "Inspect option",
@@ -1400,7 +1428,10 @@ def _render_analysis_section(
     )
     st.subheader(comparison_heading)
     render_section_copy(
-        "This diagnostic is descriptive. It shows which sampled parameters move with the selected-minus-comparison payoff gap. It helps explain the contest around the decision, but it does not define policy."
+        
+            "Descriptive: which parameters move with the payoff gap between the selected option "
+            "and its comparison. It explains the contest but doesn't define policy."
+        
     )
     st.dataframe(
         payoff_delta_display_table(pd.DataFrame(outputs.payoff_delta["delta_rows"])),
@@ -1420,7 +1451,10 @@ def _render_analysis_section(
         )
     st.subheader("Published-case stability")
     render_section_copy(
-        "This is a sampling-robustness check on the published configuration. Stable frequency and narrower metric ranges mean the recommendation is less sensitive to Monte Carlo noise."
+        
+            "A sampling check on the published configuration. Stable frequencies and narrow "
+            "ranges mean the recommendation is less sensitive to Monte Carlo noise."
+        
     )
     st.caption(stability_caption)
     render_stability_summary_cards(stability)
@@ -1445,20 +1479,25 @@ def _render_reference_section(
     with reference_dictionary:
         st.subheader("Metric dictionary")
         render_section_copy(
-            "Use this tab when a phrase sounds technical or overloaded. The key distinction is whether a metric drives the policy itself or only helps explain the result."
+            
+                "Check here when a term sounds technical. The key question is whether a metric "
+                "drives the policy or only helps explain it."
+            
         )
         render_metric_dictionary()
 
     with reference_provenance:
         st.subheader("Provenance and evidence")
         render_section_copy(
-            "This ties the published artifacts back to the current model version, dependency state, assumption manifest, and public evidence profile."
+            
+                "Links the published artifacts to the current model version, dependencies, "
+                "assumption manifest and public evidence profile."
+            
         )
         if is_custom_config:
             st.warning(
-                "These provenance, evidence, and freshness details describe the built-in "
-                "published case. Your uploaded run is exploratory and is not covered by "
-                "these governance artifacts."
+                "These provenance, evidence and freshness details describe the built-in "
+                "published case. Your uploaded run is exploratory and isn't covered by them."
             )
         st.dataframe(
             governance_display_table(published_governance),
@@ -1473,7 +1512,7 @@ def _render_reference_section(
     with reference_downloads:
         st.subheader("Board readout")
         render_section_copy(
-            "Export a one-page decision brief for a stakeholder review. It carries the recommendation, the active guardrails, the option payoffs, and what would change the call — so the deck never drifts from what the app showed."
+            "Export a one-page decision brief for a stakeholder review: the recommendation, the active guardrails, the option payoffs and what would change the call. It matches what the app shows."
         )
         brief_markdown, brief_html = build_decision_brief(
             outputs,
@@ -1500,7 +1539,10 @@ def _render_reference_section(
 
         st.subheader("Downloads")
         render_section_copy(
-            "Use the CSV downloads for external review or follow-on analysis. The raw tables below mirror the main app views with exact formatted values."
+            
+                "CSV downloads for outside review or further analysis. The tables below match "
+                "the main views, with exact values."
+            
         )
         download_left, download_middle, download_third, download_right = st.columns(4)
         with download_left:
@@ -1585,7 +1627,7 @@ def render_app() -> None:
         <section class="app-hero">
           <p class="app-hero__kicker">Decision analysis under uncertainty</p>
           <h1 class="app-hero__title">Product Decision Under Uncertainty</h1>
-          <p class="app-hero__subtitle">Frame one irreversible platform investment, and surface what would change the call — not just what the model picked.</p>
+          <p class="app-hero__subtitle">One irreversible platform investment, and what would change the call.</p>
         </section>
         """,
         unsafe_allow_html=True,
@@ -1607,14 +1649,14 @@ def render_app() -> None:
     if bool(st.session_state.get("_pduu_use_evidence")):
         st.info(
             "Using the evidence-backed baseline failure rate (HM Land Registry proxy). Every "
-            "other input remains an elicited assumption; this run diverges from the published "
-            "elicited case."
+            "other input is still an elicited assumption, so this run differs from the published "
+            "case."
         )
     elif is_custom_config:
         st.info(
-            "Running your uploaded or built config. Every input is an elicited assumption you "
-            "provided; the Provenance & evidence and freshness panels describe the built-in "
-            "published case, not this run."
+            "Running your uploaded or built config. Every input is your own assumption. The "
+            "Provenance & evidence and freshness panels describe the built-in published case, "
+            "not this run."
         )
     else:
         st.caption(

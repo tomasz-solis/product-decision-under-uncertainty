@@ -26,7 +26,7 @@ def _read_normalized_bytes(path: Path) -> bytes:
     The artifact fingerprints must be identical across operating systems. Reading
     raw bytes would fold a Windows CRLF checkout into a different digest than the
     Linux CI runner, even when the committed source is byte-identical (git's
-    ``eol=lf`` smudges CRLF blobs to LF on checkout — see ``.gitattributes``).
+    ``eol=lf`` smudges CRLF blobs to LF on checkout; see ``.gitattributes``).
     Normalising CRLF -> LF before hashing matches that checkout behaviour, so the
     digest is stable regardless of the working tree's line endings.
     """

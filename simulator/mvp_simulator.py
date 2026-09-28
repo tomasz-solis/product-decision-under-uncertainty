@@ -76,7 +76,7 @@ def main(config_path: str | Path = "simulator/config.yaml") -> None:
         )
         print(payoff_delta_rows)
     else:
-        print("No parameter cleared the payoff-diagnostic materiality threshold.")
+        print("No parameter clears the payoff-diagnostic materiality threshold.")
     print()
     print("Policy frontier")
     print(artifacts.policy_frontier["frontier_rows"])

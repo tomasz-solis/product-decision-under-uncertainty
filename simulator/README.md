@@ -1,12 +1,12 @@
-# Simulator Package
+# Simulator package
 
-This folder holds the model, the analytical helpers, the provenance layer, and the reporting pipeline.
+The model, analytics, provenance layer and reporting pipeline.
 
-## Main modules
-
-- Execution: [simulation.py](simulation.py)
-- Analytics: [analytics.py](analytics.py)
-- Policy: [policy.py](policy.py)
-- Provenance: [provenance.py](provenance.py)
-- Reporting: [reporting.py](reporting.py)
-- Formulas: [formulas.md](formulas.md)
+| Module | Role |
+|---|---|
+| [simulation.py](simulation.py) | Runs the Monte Carlo model |
+| [analytics.py](analytics.py) | Summaries, regret, sensitivity, drivers, value of information |
+| [policy.py](policy.py) | Guardrails, recommendation, policy frontier |
+| [provenance.py](provenance.py) | Assumption registries and manifest |
+| [reporting.py](reporting.py) | Generates the published artifacts |
+| [formulas.md](formulas.md) | The equations |

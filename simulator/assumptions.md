@@ -1,53 +1,42 @@
 # Assumptions
 
-This file defines the main assumption names used in the case study. For provenance, see [parameter_provenance.md](parameter_provenance.md). For the dependency-modeling choice, see [../docs/adr/adr-001-gaussian-copula.md](../docs/adr/adr-001-gaussian-copula.md).
+The main assumption names in the case study. Provenance is in [parameter_provenance.md](parameter_provenance.md). The dependency choice is in [../docs/adr/adr-001-gaussian-copula.md](../docs/adr/adr-001-gaussian-copula.md).
 
 ## Core economics
 
-- `baseline_failure_rate`
-  Share of annual volume that fails on the legacy path before intervention.
-- `value_per_success_eur`
-  Total value created when one unit succeeds.
-- `cost_per_failure_eur`
-  Direct operational cost created by one failed unit.
-- `failure_to_churn_rel`
-  Relative value penalty that follows when failures damage trust or retention.
+| Name | Meaning |
+|---|---|
+| `baseline_failure_rate` | Share of annual volume that fails on the legacy path before any fix |
+| `value_per_success_eur` | Value created when one unit succeeds |
+| `cost_per_failure_eur` | Direct cost of one failed unit |
+| `failure_to_churn_rel` | Relative value lost when failures damage trust or retention |
 
 ## Option effectiveness
 
-- `stabilize_failure_reduction`
-  Share of baseline failure exposure removed by the core-stability option.
-- `extension_uptake`
-  Share of users who adopt the express path.
-- `extension_exposure_reduction`
-  Failure-exposure reduction for adopters of the express path.
-- `extension_value_per_uptake_eur`
-  Additional value created per adopting unit before leakage.
-- `extension_loss_rate`
-  Share of extension value lost through decay or disablement.
-- `new_capability_uplift`
-  Relative value uplift created by the new capability on successful volume.
+| Name | Meaning |
+|---|---|
+| `stabilize_failure_reduction` | Share of baseline failure exposure removed by Stabilize Core |
+| `extension_uptake` | Share of users who adopt the express path |
+| `extension_exposure_reduction` | Failure exposure removed for express path adopters |
+| `extension_value_per_uptake_eur` | Extra value per adopting unit, before leakage |
+| `extension_loss_rate` | Share of extension value lost to decay or disablement |
+| `new_capability_uplift` | Relative uplift on successful volume from New Capability |
 
 ## Release risk
 
-- `regression_event_prob`
-  Baseline probability that a shipped option triggers a regression event.
-- `regression_event_cost_eur`
-  Heavy-tailed severity of that event.
-- `*_regression_prob_multiplier`
-  Option-specific multiplier applied to the baseline release-event probability.
+| Name | Meaning |
+|---|---|
+| `regression_event_prob` | Base probability that a shipped option causes a regression |
+| `regression_event_cost_eur` | Heavy-tailed cost of that regression |
+| `*_regression_prob_multiplier` | Per-option multiplier on the base regression probability |
 
 ## Costs and timing
 
-- `*_upfront_cost_eur`
-  One-time investment cost for each option.
-- `*_annual_maintenance_cost_eur`
-  Annual ownership cost for each option after launch.
-- `do_nothing_drift_cost_eur`
-  Annual cost of carrying the current path without stabilization.
-- `*_launch_delay_months`
-  Months before the option starts creating production value.
-- `*_benefit_ramp_months`
-  Months needed to move from launch to full value realization.
-- `*_cost_overrun_multiplier`
-  Delivery-cost multiplier applied to the option's upfront cost.
+| Name | Meaning |
+|---|---|
+| `*_upfront_cost_eur` | One-time investment per option |
+| `*_annual_maintenance_cost_eur` | Yearly running cost per option after launch |
+| `do_nothing_drift_cost_eur` | Yearly cost of staying on the current path without stabilising |
+| `*_launch_delay_months` | Months before the option starts creating value |
+| `*_benefit_ramp_months` | Months from launch to full value |
+| `*_cost_overrun_multiplier` | Delivery-cost multiplier on the upfront cost |

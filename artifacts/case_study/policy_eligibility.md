@@ -1,5 +1,5 @@
-- This is the policy-defining table for the current run.
-- An option must pass both the downside floor and the regret cap to stay eligible.
+- Policy-defining: this table decides the recommendation.
+- An option stays eligible only if it passes both the downside floor and the regret cap.
 
 | Option | Expected Value | P05 | Downside Slack | Mean Regret | Regret Slack | Eligible | Failure Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- |

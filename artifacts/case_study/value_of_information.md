@@ -1,7 +1,7 @@
-- This view answers which uncertainty is worth resolving before deciding. It is computed against the expected-value-optimal action, not the policy pick.
+- Which uncertainty is worth resolving before deciding. Measured against the expected-value-optimal action, not the policy pick.
 - Expected-value-optimal action under full uncertainty: **Stabilize Core**.
 - EVPI (value of resolving every uncertainty before deciding): €131,457.
-- EVPPI below is the value of resolving one parameter on its own. Each EVPPI is bounded by the EVPI, and the values are not additive across parameters.
+- EVPPI is the value of resolving one parameter alone. Each is capped by the EVPI, and they don't add up across parameters.
 
 | Parameter | Unit | EVPPI | Share of EVPI | What it measures |
 | --- | --- | --- | --- | --- |

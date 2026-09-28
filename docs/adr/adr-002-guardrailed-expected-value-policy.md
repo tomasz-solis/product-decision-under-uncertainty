@@ -1,55 +1,36 @@
-# ADR-002: Guardrailed Expected-Value Decision Policy
+# ADR-002: Guardrailed expected-value decision policy
 
 ## Decision
 
-Encode the recommendation as a two-stage **guardrailed expected-value** policy
-rather than picking the highest expected value outright. An option must clear a
-downside floor (P05 >= threshold) and a regret cap (mean regret <= threshold) to
-be eligible. Within the eligible set, highest expected value wins; within a
-configurable EV tolerance band, the lower-regret option wins. If no option
-clears both guardrails, the policy falls back to expected value and labels the
-result as operating outside safe bounds.
+Pick the recommendation with a two-stage guardrailed expected-value policy, not the highest expected value outright.
+
+1. An option is eligible only if it clears a downside floor (P05 >= threshold) and a regret cap (mean regret <= threshold).
+2. Among eligible options, the highest expected value wins. Inside a set EV tolerance band, the lower-regret option wins.
+3. If no option clears both guardrails, the policy falls back to expected value and labels the result as outside safe bounds.
 
 ## Why
 
-Expected value alone treats a large negative tail and an equal-sized positive
-tail as interchangeable, as long as the mean is unchanged. Most platform
-investment decisions are not made by a risk-neutral actor: a P05 of -EUR 420k on
-a 24-month bet is an outcome a leadership team has to live with, not a
-statistical artefact to average away.
+Expected value alone treats a large negative tail and an equal positive tail as interchangeable if the mean doesn't change. Platform investment decisions aren't made by a risk-neutral actor. A P05 of -EUR 420k on a 24-month bet is an outcome leadership has to live with.
 
-Splitting "is this option safe enough to consider?" (the guardrails) from "which
-safe option is best?" (expected value within the eligible set) keeps both
-questions explicit and configurable. Stakeholders can then argue against a
-specific threshold instead of against the model as a whole, and the published
-policy frontier makes the sensitivity of the recommendation to each threshold
-legible.
+Separating "is this option safe enough to consider?" (guardrails) from "which safe option is best?" (expected value) keeps both questions explicit and configurable. Stakeholders can argue with one threshold instead of the whole model, and the policy frontier shows how sensitive the recommendation is to each threshold.
 
 ## Limits
 
-- The thresholds are elicited risk preferences, not derived from a utility
-  function. They encode a leadership team's stated tolerance, not a proof.
-- The fallback-to-EV branch is deliberately blunt: when nothing is safe it
-  returns the least-bad option and relies on the narrative to flag that the
-  decision is being made outside the policy's design envelope.
-- Mean regret as the regret measure is one choice among several (max regret,
-  CVaR of regret). Mean regret was chosen for interpretability.
+- The thresholds are elicited risk preferences, not derived from a utility function. They record what a leadership team says it can tolerate.
+- The EV fallback is blunt on purpose. When nothing is safe it returns the least bad option, and the narrative has to flag that the decision is outside what the policy was designed for.
+- Mean regret is one of several regret measures (max regret, CVaR of regret). It was chosen because it is easy to interpret.
 
-## Alternatives Considered
+## Alternatives considered
 
-- **Pure expected value**: rejected because it hides asymmetric downside, which
-  is the whole reason this decision is hard.
-- **Single utility function**: rejected because eliciting a defensible
-  risk-aversion coefficient is harder to challenge in review than two explicit
-  thresholds in business units.
-- **Hard veto with no fallback**: rejected because returning "no recommendation"
-  when all options fail the guardrails is less useful than returning the
-  least-bad option with an explicit warning.
+| Alternative | Verdict |
+|---|---|
+| Pure expected value | Rejected: hides asymmetric downside, which is why this decision is hard |
+| One utility function | Rejected: a risk-aversion coefficient is harder to challenge in review than two thresholds in business units |
+| Hard veto, no fallback | Rejected: "no recommendation" is less useful than the least bad option with an explicit warning |
 
 ## References
 
-- `simulator/policy.py` for `select_recommendation` and
-  `build_policy_eligibility_table`
-- `simulator/config.yaml` (`decision_policy` section) for the thresholds
-- `NARRATIVE.md` for the stakeholder framing of the fallback case
-- `METHODS.md` ("Guardrailed expected value") for the method summary
+- `simulator/policy.py`: `select_recommendation` and `build_policy_eligibility_table`
+- `simulator/config.yaml` (`decision_policy`): the thresholds
+- `NARRATIVE.md`: how the fallback case is framed for stakeholders
+- `METHODS.md` ("Guardrailed expected value"): method summary

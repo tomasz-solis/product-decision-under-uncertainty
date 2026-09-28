@@ -10,86 +10,47 @@ web
 
 ## Users
 
-Product leaders facing one real, irreversible investment call — a platform rebuild, a
-migration, a bet they cannot re-take next quarter. They arrive with their own numbers and
-their own stakeholders, usually under time pressure and usually needing to defend the
-choice to someone else. The job to be done is not "see a recommendation"; it is to walk
-away able to say *what would have to be true for this call to flip*, and to hand that
-answer to a room.
+Product leaders facing one real, irreversible investment: a platform rebuild, a migration, a bet they can't retake next quarter. They bring their own numbers and stakeholders, usually under time pressure, and usually have to defend the choice to someone else. The goal is to leave able to say what would have to be true for the call to flip, and to hand that answer to a room.
 
-There is one audience. Evaluators and peers read this repo too, but the app is not designed
-for them — if it works for the leader with a live decision, it works.
+There is one audience. Evaluators and peers read the repo too, but the app isn't designed for them. If it works for a leader with a live decision, it works.
 
-## Product Purpose
+## Product purpose
 
-A Monte Carlo decision-analysis tool that frames one irreversible platform investment under
-uncertainty: four mutually exclusive options, an explicit guardrail policy, a policy
-frontier, and a provenance chain from elicited assumption to recommendation. Users can run
-the published case or upload their own `config.yaml` — their costs, volumes, rates,
-correlations, scenarios, risk guardrails — move the guardrail thresholds live, and export a
-one-page decision brief.
+A Monte Carlo decision tool for one irreversible platform investment: four mutually exclusive options, a guardrail policy, a policy frontier, and a record of where each assumption came from. Users run the published case or upload their own `config.yaml` (costs, volumes, rates, correlations, scenarios, guardrails), move the guardrail thresholds live, and export a one-page decision brief.
 
-Success is that the tool is useful enough on someone's real decision that they get in touch.
-A visit that ends in a conversation is the outcome; a visit that ends in a screenshot is not.
+Success means the tool helps with someone's real decision enough that they get in touch. A visit that ends in a conversation counts. A visit that ends in a screenshot doesn't.
 
 ## Positioning
 
-It surfaces **what would change the call**, not just what the model picked. Every screen
-reinforces that: the recommendation is the least interesting output on it.
+It shows what would change the call. The recommendation is the least interesting output on every screen.
 
-## Brand Personality
+## Brand personality
 
-Rigorous, welcoming, practical. The voice is an honest analyst briefing a decision-maker,
-not a vendor pitching one: it states the method, names its own limits out loud (the
-EV-fallback when no option clears the guardrails is said plainly, not buried), and assumes
-the reader is smart but not a statistician. Closest in feel to FT / Economist interactives —
-editorial numeracy, where the chart and the prose argue together and the honest caveat is
-part of the argument rather than a footnote.
+Rigorous, welcoming, practical. The voice is an honest analyst briefing a decision maker. It states the method and says its own limits out loud (when no option clears the guardrails, the EV fallback is stated plainly). It assumes the reader is smart but not a statistician. Closest in feel to FT or Economist interactives, where the chart and the text argue together and the caveat is part of the argument.
 
 ## Anti-references
 
-A raw Streamlit default: unstyled widgets, stock primary colours, the look of a prototype
-nobody cared about. If the interface reads as "someone's weekend notebook with a slider on
-it", the method's credibility goes with it.
+A raw Streamlit default: unstyled widgets, stock colours, a prototype nobody looked after. If the app looks like someone's weekend notebook with a slider, the method loses credibility with it.
 
-## Design Principles
+## Design principles
 
-- **The frontier is the product.** The recommendation is an output; what would flip it is the
-  insight. Layout, emphasis, and export all serve the flip, not the verdict.
-- **Say the limit out loud.** Where the model is weak — the EV fallback, elicited-not-measured
-  assumptions, a cross-domain proxy — the interface says so at the point of reading, not in a
-  distant appendix. Honesty is the trust mechanism.
-- **Descriptive and policy-defining stay visibly separate.** Sensitivity and payoff deltas
-  describe; guardrail eligibility and the frontier decide. The user must never have to guess
-  which one they are looking at.
-- **Meet a non-statistician where they stand.** Every metric on screen carries a plain-language
-  definition within reach. Jargon that cannot explain itself does not ship.
-- **Their numbers are the proof.** The bring-your-own-config path is not a side feature — it is
-  how the tool earns the decision. Keep it a first-class route, not an expert escape hatch.
-- **One system across the Lab.** This app is one of three Product Decision Lab surfaces
-  (`product-decision-under-uncertainty`, `experiment-architect`,
-  `measurement-maturity-framework`). They must read as one family, so the design system is a
-  shared contract, not a local choice — see the constraint below. A visual idea that cannot
-  travel to the other two does not ship here.
+1. The frontier is the product. The recommendation is an output; what would flip it is the insight. Layout, emphasis and export all serve that.
+2. Say the limit out loud. Where the model is weak (the EV fallback, elicited assumptions, a cross-domain proxy), the app says so where you read it, not in an appendix.
+3. Keep descriptive and policy-defining results visibly apart. Sensitivity and payoff deltas describe; guardrail eligibility and the frontier decide. The user never has to guess which one they're looking at.
+4. Meet non-statisticians where they are. Every metric on screen has a plain-language definition within reach. Jargon that can't explain itself doesn't ship.
+5. Their numbers are the proof. Bringing your own config is a main path, not an expert feature.
+6. One system across the Lab. This app is one of three Product Decision Lab apps (`product-decision-under-uncertainty`, `experiment-architect`, `measurement-maturity-framework`). They must look like one family, so the design system is shared (see below). A visual idea that can't work in the other two doesn't ship here.
 
 ## Design system constraint (cross-repo)
 
-`static/theme-tokens.css` is the shared source of truth and is **byte-identical** in all three
-repos (stored at `static/` here, `ui/` in experiment-architect, `mmf/` in
-measurement-maturity-framework). Also shared: the pinned light Streamlit base with
-`primaryColor #4f6dff`, the periwinkle/mint radial app background, the dark gradient sidebar,
-glassy light panels, pill tabs and buttons, and the Avenir Next stack.
+`static/theme-tokens.css` is the shared source of truth and is byte-identical in all three repos (`static/` here, `ui/` in experiment-architect, `mmf/` in measurement-maturity-framework). Also shared: the pinned light Streamlit base with `primaryColor #4f6dff`, the periwinkle and mint radial background, the dark gradient sidebar, light panels, pill tabs and buttons, and the Avenir Next font stack.
 
 Rules:
 
-- Never edit the `--ds-*` tokens for this app alone. A token change is a three-repo change:
-  edit here, then copy the file verbatim into the other two.
+- Never edit the `--ds-*` tokens for this app alone. A token change is a three-repo change: edit here, then copy the file verbatim to the other two.
 - Local names (`--app-*`) may only alias `--ds-*` tokens, never redefine the palette.
-- Per-app variation is allowed only in the branded hero (`.app-hero`, vs `.editorial-hero` and
-  `.mmf-hero`) and in app-specific components. Everything else stays in the family vocabulary.
+- Per-app variation is allowed only in the hero (`.app-hero`, vs `.editorial-hero` and `.mmf-hero`) and in app-specific components.
 
-## Accessibility & Inclusion
+## Accessibility
 
-WCAG 2.1 AA. Body text ≥4.5:1 and large text ≥3:1 against its surface (the dark sidebar and the
-dark hero included), full keyboard navigation, `prefers-reduced-motion` honoured by the panel
-entrance animations, and charts that stay readable when colour is unreliable.
+WCAG 2.1 AA. Body text at least 4.5:1 and large text at least 3:1 against its surface (including the dark sidebar and hero), full keyboard navigation, `prefers-reduced-motion` respected by the panel animations, and charts that stay readable without colour.

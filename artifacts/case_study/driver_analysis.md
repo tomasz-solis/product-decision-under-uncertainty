@@ -1,4 +1,4 @@
-This section is the decision-support view. It uses partial rank correlation with bootstrap intervals. The descriptive Spearman output still exists in `artifacts/case_study/sensitivity.json` for quick inspection.
+Decision-support view: partial rank correlation with bootstrap intervals. The descriptive Spearman output is in `artifacts/case_study/sensitivity.json`.
 
 ### Do Nothing
 | Parameter | Partial rank corr | 95% CI |

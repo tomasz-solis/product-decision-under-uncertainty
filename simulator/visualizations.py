@@ -18,7 +18,7 @@ from simulator.policy import PolicyFrontierResult
 # --ds-chart-* in static/theme-tokens.css). Every Lab app draws series from this
 # ramp, in this order, so the three apps read as one product. Adjacent entries
 # differ in lightness as well as hue, and every series pairs its colour with a
-# marker or dash — colour never carries meaning on its own.
+# marker or dash, so colour never carries meaning on its own.
 # All values clear 3:1 against the white panel; the light brand tones (#1ecf9b,
 # #d18a1f) do not, which is why the deep forms appear here instead.
 COLORS = {
@@ -26,7 +26,7 @@ COLORS = {
     "stabilize_core": "#4f6dff",     # periwinkle
     "feature_extension": "#0a7d5c",  # deep mint
     # Deep red, not deep amber: POLICY_COMPARISON_COLOR is deep amber, and
-    # _option_color paints whichever option is "the comparison" with it — if an
+    # _option_color paints whichever option is "the comparison" with it. If an
     # option's own colour were also deep amber, two different options could
     # render identically in the same chart.
     "new_capability": "#c43d33",     # deep red

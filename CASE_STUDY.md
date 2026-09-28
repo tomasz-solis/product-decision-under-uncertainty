@@ -1,49 +1,42 @@
-# Case Study: Platform Reliability Investment
+# Case study: platform reliability investment
 
-This is the published case-study view of the current model. For the repo map and evidence workflow, start with [README.md](README.md).
+The published results of the current model. For the repo map and evidence workflow, see [README.md](README.md).
 
-## Decision frame
+## Decision
 
-- Decision: where to place one major platform investment over the next 24 months
-- Context: checkout reliability is under pressure, the product still needs forward motion, and only one primary path can be funded
-- Outcome definition: discounted 24-month net value in euros
+- Decision: where to put one major platform investment over the next 24 months.
+- Context: checkout reliability is under pressure, the product still needs to move forward, and only one path can be funded.
+- Outcome: discounted 24-month net value in euros.
 
 ## Options
 
-1. `Do Nothing`
-   Keep the current platform path and absorb ongoing drift.
-2. `Stabilize Core`
-   Refactor the legacy checkout flow to remove failure exposure.
-3. `Feature Extension`
-   Add an optional express path that helps only for adopters.
-4. `New Capability`
-   Build a new fraud-prevention capability that adds upside while leaving the legacy drift in place.
+1. `Do Nothing`: keep the current path and absorb ongoing drift.
+2. `Stabilize Core`: refactor the legacy checkout flow to remove failure exposure.
+3. `Feature Extension`: add an optional express path that only helps adopters.
+4. `New Capability`: build a fraud-prevention capability that adds upside while the legacy drift continues.
 
-## Analytical scaffolding
+## Supporting docs
 
-- Assumption provenance: [simulator/parameter_provenance.md](simulator/parameter_provenance.md)
-- Formula appendix: [simulator/formulas.md](simulator/formulas.md)
+- Assumptions: [simulator/parameter_provenance.md](simulator/parameter_provenance.md)
+- Formulas: [simulator/formulas.md](simulator/formulas.md)
 - Config and policy: [simulator/config.yaml](simulator/config.yaml)
 
-## Evidence input
+## Evidence
 
-- One public proxy dataset currently feeds the evidence workflow for `baseline_failure_rate`.
-- That evidence produces a candidate metric in [artifacts/evidence/parameter_candidates.json](artifacts/evidence/parameter_candidates.json).
-- It does not automatically rewrite the model config yet because the checked-in source is still a proxy benchmark, not a like-for-like SaaS checkout dataset.
+One public proxy dataset feeds the evidence workflow for `baseline_failure_rate`. It produces a candidate value in [artifacts/evidence/parameter_candidates.json](artifacts/evidence/parameter_candidates.json). It doesn't update the config automatically, because the source is a proxy benchmark and not a like-for-like SaaS checkout dataset.
 
 ## Published recommendation
 
 <!-- GENERATED:CASE_STUDY_RECOMMENDATION:START -->
 - Recommendation: **Stabilize Core**.
 - Policy: `guardrailed_expected_value`.
-- Why it wins: No option clears both guardrails, so the policy falls back to expected value.
-- Guardrail reality: no option passes both guardrails, so **Stabilize Core** wins on expected value.
-- Best remaining excluded alternative: **Feature Extension**.
+- Why: No option clears both guardrails, so the policy falls back to expected value.
+- Best excluded alternative: **Feature Extension**.
 - Expected-value comparison: the selected option leads **Feature Extension** by €176,174.
 - Published run: `20,000` worlds, seed `42`, annual volume `250,000`, horizon `2` years, discount rate `8%`, declared model version `5.0.0`.
 <!-- GENERATED:CASE_STUDY_RECOMMENDATION:END -->
 
-## Default scenario summary
+## Default scenario
 
 <!-- GENERATED:CASE_STUDY_BASE_SUMMARY:START -->
 | Option | Expected Value | P05 | Median | P95 |
@@ -54,7 +47,7 @@ This is the published case-study view of the current model. For the repo map and
 | New Capability | €-991,538 | €-1,408,501 | €-1,001,211 | €-539,891 |
 <!-- GENERATED:CASE_STUDY_BASE_SUMMARY:END -->
 
-## Regret and win-rate view
+## Regret and win rate
 
 <!-- GENERATED:CASE_STUDY_REGRET:START -->
 | Option | Win Rate | Mean Regret | P95 Regret |
@@ -92,8 +85,8 @@ Scenario descriptions:
 ## Guardrail eligibility
 
 <!-- GENERATED:CASE_STUDY_ELIGIBILITY:START -->
-- This is the policy-defining table for the current run.
-- An option must pass both the downside floor and the regret cap to stay eligible.
+- Policy-defining: this table decides the recommendation.
+- An option stays eligible only if it passes both the downside floor and the regret cap.
 
 | Option | Expected Value | P05 | Downside Slack | Mean Regret | Regret Slack | Eligible | Failure Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -103,7 +96,7 @@ Scenario descriptions:
 | New Capability | €-991,538 | €-1,408,501 | €-1,108,501 | €1,496,228 | €-1,046,228 | no | fails both guardrails |
 <!-- GENERATED:CASE_STUDY_ELIGIBILITY:END -->
 
-## Selected-vs-runner-up payoff diagnostic
+## Payoff gap: selected vs comparison option
 
 <!-- GENERATED:CASE_STUDY_PAYOFF_DELTA:START -->
 - Selected option: **Stabilize Core**.
@@ -111,32 +104,32 @@ Scenario descriptions:
 - Mean payoff delta: €176,174 (selected option leads the comparison option).
 - P05 payoff delta: €-611,191.
 - Win rate vs comparison: 63%.
-- This section is descriptive. It ranks parameters by association with the selected-minus-comparison payoff delta inside the sampled worlds.
+- This section is descriptive. It ranks parameters by how closely they move with the payoff gap between the selected and comparison options.
 
 | Parameter | Unit | Delta rho | Sampled range | Interpretation |
 | --- | --- | --- | --- | --- |
-| extension_uptake | adopter_share | -0.68 | 0.101 to 0.499 | Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds. |
-| extension_value_per_uptake_eur | eur_per_adopting_unit | -0.46 | 2.032 to 6.967 | Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds. |
-| baseline_failure_rate | share_of_volume | +0.45 | 0.041 to 0.150 | Descriptive rank association with the selected-minus-comparison payoff delta inside the sampled worlds. |
+| extension_uptake | adopter_share | -0.68 | 0.101 to 0.499 | Descriptive: how closely this parameter moves with the payoff gap. |
+| extension_value_per_uptake_eur | eur_per_adopting_unit | -0.46 | 2.032 to 6.967 | Descriptive: how closely this parameter moves with the payoff gap. |
+| baseline_failure_rate | share_of_volume | +0.45 | 0.041 to 0.150 | Descriptive: how closely this parameter moves with the payoff gap. |
 <!-- GENERATED:CASE_STUDY_PAYOFF_DELTA:END -->
 
 ## Policy frontier
 
 <!-- GENERATED:CASE_STUDY_FRONTIER:START -->
-- The first table is the full-option frontier. It re-runs the whole policy and records the first threshold change that flips the recommendation.
+- The full-option frontier reruns the whole policy and records the first threshold change that flips the recommendation.
 
 | Threshold | Current value | Raw switching value | Display switching value | First switching option | Switch type | Direction | Interpretation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Downside floor | €-300,000 | not observed | not observed | not observed | no switch observed | not observed | Re-evaluating the full option set across the tested threshold domain did not change the selected option. |
+| Downside floor | €-300,000 | not observed | not observed | not observed | no switch observed | not observed | No value in the tested range changes the selected option. |
 | Regret cap | €450,000 | 609,360.6 | €609,360.6 | Do Nothing | exact match | more permissive | Full-option sweep: Stabilize Core switches to Do Nothing when the regret cap moves up to 609,360.57 EUR. |
-| EV tolerance | €100,000 | not observed | not observed | not observed | no switch observed | not observed | Re-evaluating the full option set across the tested threshold domain did not change the selected option. |
-- The second table is secondary context. It follows the main comparison option, which can be the policy runner-up or the best excluded alternative depending on the branch.
+| EV tolerance | €100,000 | not observed | not observed | not observed | no switch observed | not observed | No value in the tested range changes the selected option. |
+- Context only: this table follows the main comparison option (the policy runner-up or the best excluded alternative).
 
 | Threshold | Current value | Comparison threshold | Status | Interpretation |
 | --- | --- | --- | --- | --- |
 | Downside floor | €-300,000 | €-420,803.7 | runner-up threshold reached | Feature Extension becomes eligible on downside once the floor is relaxed to -420,803.72 EUR. |
 | Regret cap | €450,000 | not needed | already non-binding | Feature Extension already passes the regret cap. |
-| EV tolerance | €100,000 | not needed | not binding | EV tolerance is not the binding threshold because both options are not yet eligible. |
+| EV tolerance | €100,000 | not needed | not binding | EV tolerance doesn't bind until both options are eligible. |
 
 | Threshold | Tested range | Selection switched? | Switching option(s) |
 | --- | --- | --- | --- |
@@ -148,7 +141,7 @@ Scenario descriptions:
 ## Published-case stability
 
 <!-- GENERATED:CASE_STUDY_STABILITY:START -->
-- Stability runs: `24` published-case reruns across multiple seeds and world counts.
+- Stability runs: `24` reruns of the published case with different seeds and world counts.
 - Selected-option P05 range: €24,034.
 - Comparison-option P05 range: €25,234.
 
@@ -168,7 +161,7 @@ EV leader frequency:
 ## Material sensitivity
 
 <!-- GENERATED:CASE_STUDY_SENSITIVITY:START -->
-This section is the decision-support view. It uses partial rank correlation with bootstrap intervals. The descriptive Spearman output still exists in `artifacts/case_study/sensitivity.json` for quick inspection.
+Decision-support view: partial rank correlation with bootstrap intervals. The descriptive Spearman output is in `artifacts/case_study/sensitivity.json`.
 
 ### Do Nothing
 | Parameter | Partial rank corr | 95% CI |
@@ -199,16 +192,13 @@ This section is the decision-support view. It uses partial rank correlation with
 
 ## Value of information
 
-This section puts a euro figure on which uncertainty is worth resolving before
-the decision is made. EVPI is the value of resolving everything; EVPPI is the
-value of resolving one parameter on its own. It is the quantified version of the
-"what should we measure first?" question raised in [NARRATIVE.md](NARRATIVE.md).
+A euro value for resolving each uncertainty before deciding. EVPI is the value of resolving everything. EVPPI is the value of resolving one parameter alone. It puts a number on the "what should we measure first?" question from [NARRATIVE.md](NARRATIVE.md).
 
 <!-- GENERATED:CASE_STUDY_VALUE_OF_INFORMATION:START -->
-- This view answers which uncertainty is worth resolving before deciding. It is computed against the expected-value-optimal action, not the policy pick.
+- Which uncertainty is worth resolving before deciding. Measured against the expected-value-optimal action, not the policy pick.
 - Expected-value-optimal action under full uncertainty: **Stabilize Core**.
 - EVPI (value of resolving every uncertainty before deciding): €131,457.
-- EVPPI below is the value of resolving one parameter on its own. Each EVPPI is bounded by the EVPI, and the values are not additive across parameters.
+- EVPPI is the value of resolving one parameter alone. Each is capped by the EVPI, and they don't add up across parameters.
 
 | Parameter | Unit | EVPPI | Share of EVPI | What it measures |
 | --- | --- | --- | --- | --- |
@@ -223,8 +213,9 @@ value of resolving one parameter on its own. It is the quantified version of the
 
 ## How to read the result
 
-- `Feature Extension` still looks best on expected value in the base case, but it misses the downside floor badly enough to fall out of policy scope.
-- `Do Nothing` is not a good-news result. It survives because it is the only option that clears the current guardrails.
-- The scenario table is a worldview exercise, not only an option-effectiveness toggle. It lets external business conditions move too.
-- The payoff-delta section is descriptive. The policy-frontier section is the one that answers what would need to change for the recommendation to flip.
-- The robustness artifact now includes a dependency ablation that reruns the model with all configured correlations set to zero. Use it to check whether the copula changes the recommendation or mainly changes the downside shape.
+- No option clears both guardrails. `Stabilize Core` wins on the expected-value fallback, not as a safe pick.
+- `Feature Extension` is the best excluded alternative. It trails `Stabilize Core` on expected value and misses the downside floor.
+- `Do Nothing` passes the downside floor but misses the regret cap.
+- The scenario table moves outside business conditions too, not only how well each option works.
+- The payoff gap section is descriptive. The policy frontier is what shows which threshold change would flip the recommendation.
+- The robustness artifact includes a dependency ablation that reruns the model with every correlation set to zero. Use it to check whether the copula changes the recommendation or mostly the shape of the downside.

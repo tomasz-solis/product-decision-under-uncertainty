@@ -95,10 +95,10 @@ def sensitivity_note(
         limit=100,
     )
     if rows.empty:
-        return f"No parameter cleared the materiality threshold of |rho| >= {threshold:.2f}."
+        return f"No parameter clears the materiality threshold of |rho| >= {threshold:.2f}."
     if len(rows) == 1:
         parameter = clean_label(str(rows.iloc[0]["parameter"]))
-        return f"Only `{parameter}` cleared the materiality threshold of |rho| >= {threshold:.2f}."
+        return f"Only `{parameter}` clears the materiality threshold of |rho| >= {threshold:.2f}."
     return None
 
 
@@ -145,13 +145,13 @@ def driver_note(
     )
     if rows.empty:
         return (
-            "No decision-support driver cleared the current materiality threshold of "
+            "No driver clears the materiality threshold of "
             f"|partial rho| >= {threshold:.2f}."
         )
     if len(rows) == 1:
         parameter = clean_label(str(rows.iloc[0]["parameter"]))
         return (
-            f"Only `{parameter}` cleared the decision-support materiality threshold of "
+            f"Only `{parameter}` clears the materiality threshold of "
             f"|partial rho| >= {threshold:.2f}."
         )
     return None

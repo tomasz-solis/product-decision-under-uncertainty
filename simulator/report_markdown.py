@@ -82,7 +82,7 @@ def recommendation_lines(
     lines = [
         f"- Recommendation: **{selected_label}**.",
         f"- Policy: `{recommendation.policy_name}`.",
-        f"- Why it wins: {_selection_reason_line(recommendation)}",
+        f"- Why: {_selection_reason_line(recommendation)}",
     ]
     if recommendation.policy_runner_up is not None:
         lines.append(
@@ -99,13 +99,9 @@ def recommendation_lines(
             f"has the strongest excluded EV case, but {_best_excluded_failure_detail(recommendation)}."
         )
     elif recommendation.selected_reason_type == "guardrails_relaxed_highest_ev":
-        lines.append(
-            "- Guardrail reality: no option passes both guardrails, "
-            f"so **{selected_label}** wins on expected value."
-        )
         if recommendation.best_excluded_option is not None:
             lines.append(
-                f"- Best remaining excluded alternative: **{labeled_option(recommendation.best_excluded_option)}**."
+                f"- Best excluded alternative: **{labeled_option(recommendation.best_excluded_option)}**."
             )
     if mean_value_line:
         lines.append(f"- Expected-value comparison: {mean_value_line}")
@@ -155,8 +151,8 @@ def build_policy_eligibility_markdown(artifacts: CaseStudyArtifacts) -> str:
     export["Eligible"] = export["eligible"].map(lambda value: "yes" if bool(value) else "no")
     export["Failure Reason"] = export["failure_reason"].map(_failure_reason_label)
     lines = [
-        "- This is the policy-defining table for the current run.",
-        "- An option must pass both the downside floor and the regret cap to stay eligible.",
+        "- Policy-defining: this table decides the recommendation.",
+        "- An option stays eligible only if it passes both the downside floor and the regret cap.",
         "",
         markdown_table(
             export[
@@ -239,13 +235,13 @@ def build_payoff_delta_markdown(artifacts: CaseStudyArtifacts) -> str:
         f"- P05 payoff delta: {format_eur_markdown(float(diagnostic['p05_delta_eur']))}.",
         f"- Win rate vs comparison: {format_pct(float(diagnostic['win_rate_vs_comparison']))}.",
         (
-            "- This section is descriptive. It ranks parameters by association "
-            "with the selected-minus-comparison payoff delta inside the sampled worlds."
+            "- This section is descriptive. It ranks parameters by how closely they move "
+            "with the payoff gap between the selected and comparison options."
         ),
     ]
     rows = diagnostic["delta_rows"]
     if not rows:
-        lines.append("- No parameter cleared the materiality threshold for this delta diagnostic.")
+        lines.append("- No parameter clears the materiality threshold.")
         return "\n".join(lines)
 
     table = pd.DataFrame(rows)
@@ -344,8 +340,8 @@ def build_policy_frontier_markdown(artifacts: CaseStudyArtifacts) -> str:
 
     lines = [
         (
-            "- The first table is the full-option frontier. It re-runs the whole policy and "
-            "records the first threshold change that flips the recommendation."
+            "- The full-option frontier reruns the whole policy and records the first "
+            "threshold change that flips the recommendation."
         ),
         "",
         markdown_table(
@@ -367,9 +363,8 @@ def build_policy_frontier_markdown(artifacts: CaseStudyArtifacts) -> str:
         lines.extend(
             [
                 (
-                    "- The second table is secondary context. It follows the main comparison "
-                    "option, which can be the policy runner-up or the best excluded alternative "
-                    "depending on the branch."
+                    "- Context only: this table follows the main comparison option "
+                    "(the policy runner-up or the best excluded alternative)."
                 ),
                 "",
                 markdown_table(
@@ -404,8 +399,8 @@ def build_stability_markdown(artifacts: CaseStudyArtifacts) -> str:
     summary = artifacts.stability_summary
     lines = [
         (
-            f"- Stability runs: `{summary['run_count']}` published-case reruns "
-            "across multiple seeds and world counts."
+            f"- Stability runs: `{summary['run_count']}` reruns of the published case "
+            "with different seeds and world counts."
         ),
         (
             "- Selected-option P05 range: "
@@ -459,9 +454,8 @@ def build_sensitivity_markdown(artifacts: CaseStudyArtifacts) -> str:
     limit = artifacts.analysis.sensitivity_max_rows_per_option
     sections: list[str] = [
         (
-            "This section is the decision-support view. It uses partial rank correlation "
-            "with bootstrap intervals. The descriptive Spearman output still exists in "
-            "`artifacts/case_study/sensitivity.json` for quick inspection."
+            "Decision-support view: partial rank correlation with bootstrap intervals. "
+            "The descriptive Spearman output is in `artifacts/case_study/sensitivity.json`."
         ),
         "",
     ]
@@ -475,7 +469,7 @@ def build_sensitivity_markdown(artifacts: CaseStudyArtifacts) -> str:
         sections.append(f"### {labeled_option(str(option))}")
         if rows.empty:
             sections.append(
-                "No decision-support driver cleared the current materiality threshold of "
+                "No driver clears the materiality threshold of "
                 f"|partial rho| >= {threshold:.2f}."
             )
             sections.append("")
@@ -510,14 +504,14 @@ def build_value_of_information_markdown(artifacts: CaseStudyArtifacts) -> str:
     ev_optimal_label = labeled_option(str(ev_optimal)) if ev_optimal is not None else "n/a"
     lines = [
         (
-            "- This view answers which uncertainty is worth resolving before deciding. "
-            "It is computed against the expected-value-optimal action, not the policy pick."
+            "- Which uncertainty is worth resolving before deciding. Measured against "
+            "the expected-value-optimal action, not the policy pick."
         ),
         f"- Expected-value-optimal action under full uncertainty: **{ev_optimal_label}**.",
         f"- EVPI (value of resolving every uncertainty before deciding): {format_eur_markdown(evpi)}.",
         (
-            "- EVPPI below is the value of resolving one parameter on its own. Each EVPPI is "
-            "bounded by the EVPI, and the values are not additive across parameters."
+            "- EVPPI is the value of resolving one parameter alone. Each is capped by "
+            "the EVPI, and they don't add up across parameters."
         ),
     ]
 
@@ -527,7 +521,7 @@ def build_value_of_information_markdown(artifacts: CaseStudyArtifacts) -> str:
         if float(row["evppi_eur"]) >= VALUE_OF_INFORMATION_MIN_EUR
     ]
     if not material_rows:
-        lines.append("- No single parameter carries material decision-relevant information.")
+        lines.append("- No single parameter is worth resolving on its own.")
         return "\n".join(lines)
 
     table = pd.DataFrame(material_rows[:VALUE_OF_INFORMATION_MAX_ROWS])

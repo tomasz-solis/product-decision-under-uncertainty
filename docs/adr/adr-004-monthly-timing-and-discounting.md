@@ -1,57 +1,37 @@
-# ADR-004: Monthly Timing Grid with Launch Delay, Ramp, and Discounting
+# ADR-004: Monthly timing grid with launch delay, ramp and discounting
 
 ## Decision
 
-Model benefits and costs on a monthly grid over the fixed horizon rather than
-applying a single discount factor to a full-horizon aggregate. Each option
-carries a launch delay, a linear benefit ramp, and a cost-overrun multiplier.
-The monthly active indicator, ramp weight, and discount weight combine into
-discounted benefit-years, active-years, and residual-drift-years per sampled
-world.
+Model benefits and costs on a monthly grid over the horizon, not with one discount factor on a full-horizon total. Each option has a launch delay, a linear benefit ramp and a cost-overrun multiplier. Per sampled world, the monthly active flag, ramp weight and discount weight combine into discounted benefit-years, active years and remaining drift years.
 
 ## Why
 
-The options differ in how quickly they deliver value. A full-horizon
-simplification would credit a slow, late-launching option with the same
-discounted benefit as a fast one, which is wrong: delayed options should earn
-less present value, and drift should keep accruing while the work is still in
-flight.
+The options deliver value at different speeds. A full-horizon shortcut would give a slow, late option the same discounted benefit as a fast one. Delayed options should earn less present value, and drift should keep costing money while the work is in flight.
 
-The monthly grid makes three effects first-class:
+The monthly grid handles three effects:
 
-- **Launch delay** postpones the first euro of benefit, so later options earn
-  fewer discounted benefit-years.
-- **Benefit ramp** phases value in linearly from launch to full effect rather
-  than switching on instantly.
-- **Residual drift** continues to cost money for the months an option has not
-  yet delivered, so the do-nothing baseline is charged correctly against each
-  intervention.
+- Launch delay pushes back the first euro of benefit, so later options earn fewer discounted benefit-years.
+- The benefit ramp phases value in linearly from launch to full effect.
+- Remaining drift keeps costing money until an option delivers, so each intervention is charged correctly against the do-nothing baseline.
 
-The cost-overrun multiplier hits the upfront cost in the correct relationship to
-benefit timing, so a cost blow-out and a slow ramp compound the way they would
-in practice.
+The cost-overrun multiplier applies to the upfront cost in the right relation to benefit timing, so a cost blowout and a slow ramp compound the way they would in practice.
 
 ## Limits
 
-- The ramp is linear. Real adoption and reliability curves are often S-shaped;
-  the linear ramp is a deliberate, legible simplification.
-- Timing parameters (delay, ramp length) are elicited triangular ranges, not
-  fitted to delivery data.
-- Monthly granularity is a modelling grain choice. Finer (weekly) granularity
-  would change nothing material at this horizon and would cost clarity.
+- The ramp is linear. Real adoption and reliability curves are often S-shaped; linear is a simpler, readable choice.
+- Timing parameters (delay, ramp length) are elicited triangular ranges, not fitted to delivery data.
+- Monthly is a choice of grain. Weekly would change nothing material at this horizon and would cost clarity.
 
-## Alternatives Considered
+## Alternatives considered
 
-- **Single full-horizon discount factor**: rejected because it erases the
-  delivery-speed differences that distinguish the options.
-- **Continuous-time discounting**: rejected as unnecessary precision; the
-  monthly grid is accurate enough at a 24-month horizon and far easier to read.
+| Alternative | Verdict |
+|---|---|
+| One full-horizon discount factor | Rejected: erases the delivery-speed differences between options |
+| Continuous-time discounting | Rejected: unnecessary precision. Monthly is accurate enough at 24 months and much easier to read. |
 
 ## References
 
-- `simulator/simulation.py` for `_option_timing_summary`,
-  `_monthly_timing_profiles`, `_discount_weights`, and
-  `_full_horizon_discounted_years`
-- `simulator/formulas.md` for the equation-level detail
-- `tests/test_simulation_properties.py` for the discount-rate monotonicity test
+- `simulator/simulation.py`: `_option_timing_summary`, `_monthly_timing_profiles`, `_discount_weights`, `_full_horizon_discounted_years`
+- `simulator/formulas.md`: the equations
+- `tests/test_simulation_properties.py`: discount-rate monotonicity test
 - `METHODS.md` ("Monthly discounting grid with launch delay and ramp")

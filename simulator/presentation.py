@@ -276,7 +276,7 @@ def driver_analysis_interpretation_note(
     if option_rows.empty:
         if threshold is None:
             return "No material drivers identified for this option."
-        return "No decision-support driver cleared the current materiality threshold for this option."
+        return "No driver clears the materiality threshold for this option."
 
     parts: list[str] = []
     for _, row in option_rows.iterrows():
@@ -290,7 +290,6 @@ def driver_analysis_interpretation_note(
         top_names = ", ".join(parts[:-1]) + f", and {parts[-1]}"
 
     return (
-        "Holding the other modeled parameters fixed, the selected option is most sensitive to "
-        f"{top_names}. These are the assumptions where updated evidence is most likely to move "
-        "the recommendation."
+        "Holding the other parameters fixed, the selected option is most sensitive to "
+        f"{top_names}. These are where updated evidence would most likely move the recommendation."
     )

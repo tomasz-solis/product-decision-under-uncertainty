@@ -372,8 +372,7 @@ def payoff_delta_diagnostic(
                 "sampled_min_value": float(results[parameter].min()),
                 "sampled_max_value": float(results[parameter].max()),
                 "interpretation_note": (
-                    "Descriptive rank association with the selected-minus-comparison "
-                    "payoff delta inside the sampled worlds."
+                    "Descriptive: how closely this parameter moves with the payoff gap."
                 ),
             }
         )
@@ -479,8 +478,7 @@ def policy_frontier_first_switch(
             switch_direction=None,
             all_options_considered=True,
             interpretation_note=(
-                "Re-evaluating the full option set across the tested threshold domain "
-                "did not change the selected option."
+                "No value in the tested range changes the selected option."
             ),
         )
 
@@ -844,7 +842,7 @@ def _tolerance_frontier_row(
 
     if not bool(selected["eligible"]) or not bool(runner_up["eligible"]):
         note = (
-            "EV tolerance is not the binding threshold because both options are not yet eligible."
+            "EV tolerance doesn't bind until both options are eligible."
         )
         return _runner_up_frontier_row(
             "ev_tolerance_eur",
@@ -857,7 +855,7 @@ def _tolerance_frontier_row(
         )
 
     if selected_ev == runner_ev or selected_regret == runner_regret:
-        note = "The selected-vs-runner-up pair does not need an EV tolerance override."
+        note = "This pair doesn't need an EV tolerance override."
         return _runner_up_frontier_row(
             "ev_tolerance_eur",
             "EV tolerance",

@@ -1,43 +1,31 @@
-# ADR-001: Gaussian Copula for Parameter Dependencies
+# ADR-001: Gaussian copula for parameter dependencies
 
 ## Decision
 
-Use a Gaussian copula with Spearman-to-Pearson conversion to model dependency
-between uncertain parameters, rather than assuming full independence or forcing
-the model into one joint parametric distribution.
+Model dependency between uncertain parameters with a Gaussian copula and a Spearman-to-Pearson conversion. The alternatives were assuming full independence or forcing one joint parametric distribution.
 
 ## Why
 
-Full independence is the weaker assumption here. In worse reliability worlds,
-failure rate, failure cost, and failure-linked churn are likely to move
-together. Ignoring that relationship would make downside scenarios look cleaner
-than they really are.
+Full independence is the weaker assumption. In worse reliability worlds, failure rate, failure cost and failure-linked churn tend to move together. Ignoring that makes the downside look cleaner than it is.
 
-A single joint parametric distribution would ask for more tail-detail than this
-case can support. It is harder to elicit from domain experts and harder to
-defend without a comparable historical dataset.
+One joint parametric distribution would need more tail detail than this case can support. It is harder to elicit from experts and harder to defend without comparable historical data.
 
-The Gaussian copula keeps each marginal distribution in its natural form
-(`tri`, `uniform`, `lognormal`, or `constant`) while still letting the model
-represent a small dependency map that a reviewer can read directly from config.
+The copula keeps each marginal in its natural form (`tri`, `uniform`, `lognormal` or `constant`) and adds a small dependency map a reviewer can read straight from the config.
 
 ## Limits
 
-The Gaussian copula has symmetric tails. That means it can understate
-simultaneous extreme moves compared with heavier-tailed alternatives such as a
-t-copula. For this project, that is an acceptable simplification because the
-goal is a transparent portfolio-style case study, not a production risk engine.
+The Gaussian copula has symmetric tails, so it can understate joint extreme moves compared with heavier-tailed options such as a t-copula. That is acceptable here: the goal is a transparent case study, not a production risk engine.
 
-## Alternatives Considered
+## Alternatives considered
 
-- Full independence: rejected because it understates correlated downside.
-- Empirical bootstrapping: rejected because there is not yet a comparable joint
-  historical dataset for the modeled parameter set.
-- t-copula: deferred because the extra tail realism is not yet matched by
-  equally defensible elicitation inputs.
+| Alternative | Verdict |
+|---|---|
+| Full independence | Rejected: understates correlated downside |
+| Empirical bootstrap | Rejected: no comparable joint historical dataset for these parameters |
+| t-copula | Deferred: the extra tail realism isn't matched by equally defensible inputs |
 
 ## References
 
-- `simulator/config.yaml` for the declared dependency map
-- `simulator/simulation.py` for `_sample_dependent_uniforms()`
-- `simulator/assumption_registry.yaml` for the documented assumption layer
+- `simulator/config.yaml`: the dependency map
+- `simulator/simulation.py`: `_sample_dependent_uniforms()`
+- `simulator/assumption_registry.yaml`: the documented assumptions

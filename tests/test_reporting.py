@@ -272,7 +272,7 @@ def test_recommendation_markdown_explains_guardrail_fallback_when_none_survive()
     markdown = build_recommendation_markdown(artifacts)
 
     assert "No option clears both guardrails" in markdown
-    assert "Best remaining excluded alternative" in markdown
+    assert "Best excluded alternative" in markdown
     assert "Expected-value comparison" in markdown
 
 
