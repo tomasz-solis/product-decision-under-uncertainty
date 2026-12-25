@@ -177,8 +177,8 @@ def validate_assumption_registry(
                 "minimum_p05_value_eur": cfg.get("decision_policy", {}).get(
                     "minimum_p05_value_eur"
                 ),
-                "maximum_mean_regret_eur": cfg.get("decision_policy", {}).get(
-                    "maximum_mean_regret_eur"
+                "maximum_p95_regret_eur": cfg.get("decision_policy", {}).get(
+                    "maximum_p95_regret_eur"
                 ),
                 "ev_tolerance_eur": cfg.get("decision_policy", {}).get("ev_tolerance_eur"),
             },

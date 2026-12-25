@@ -26,7 +26,7 @@ Frontier stability across the published seed/world-count grid:
 | Threshold | Switching option(s) | Min boundary | Max boundary | Observed switch type(s) |
 | --- | --- | --- | --- | --- |
 | EV tolerance | none |  |  | no_switch_observed |
-| Regret cap | Do Nothing | 594458.396419 | 609360.573822 | exact_match |
+| Regret cap | Do Nothing | 1390639.126849 | 1417442.645862 | exact_match |
 | Downside floor | none |  |  | no_switch_observed |
 
 Monte Carlo error bands by option and world count:
@@ -57,7 +57,7 @@ Directional stress tests on the strongest material drivers:
 | baseline_failure_rate | low | 0.04 | Do Nothing | yes |
 | baseline_failure_rate | base | 0.1 | Stabilize Core | no |
 | baseline_failure_rate | high | 0.15 | Stabilize Core | no |
-| stabilize_failure_reduction | low | 0.4 | Do Nothing | yes |
+| stabilize_failure_reduction | low | 0.4 | Feature Extension | yes |
 | stabilize_failure_reduction | base | 0.6 | Stabilize Core | no |
 | stabilize_failure_reduction | high | 0.8 | Stabilize Core | no |
 | baseline_failure_rate + stabilize_failure_reduction | paired_all_adverse | paired override | Do Nothing | yes |

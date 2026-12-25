@@ -1,6 +1,6 @@
 [
   {
-    "bootstrap_samples": 40,
+    "bootstrap_samples": 200,
     "ci_high": -1.0,
     "ci_low": -1.0,
     "method": "partial_rank_correlation",
@@ -10,9 +10,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.939214,
-    "ci_low": 0.934737,
+    "bootstrap_samples": 200,
+    "ci_high": 0.940124,
+    "ci_low": 0.934791,
     "method": "partial_rank_correlation",
     "option": "feature_extension",
     "parameter": "extension_uptake",
@@ -20,9 +20,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.70763,
-    "ci_low": 0.689438,
+    "bootstrap_samples": 200,
+    "ci_high": 0.706061,
+    "ci_low": 0.688623,
     "method": "partial_rank_correlation",
     "option": "feature_extension",
     "parameter": "extension_value_per_uptake_eur",
@@ -30,9 +30,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.62025,
-    "ci_low": 0.601209,
+    "bootstrap_samples": 200,
+    "ci_high": 0.621728,
+    "ci_low": 0.600084,
     "method": "partial_rank_correlation",
     "option": "feature_extension",
     "parameter": "baseline_failure_rate",
@@ -40,9 +40,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.862985,
-    "ci_low": 0.856063,
+    "bootstrap_samples": 200,
+    "ci_high": 0.863156,
+    "ci_low": 0.855708,
     "method": "partial_rank_correlation",
     "option": "new_capability",
     "parameter": "new_capability_uplift",
@@ -50,9 +50,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": -0.758315,
-    "ci_low": -0.767159,
+    "bootstrap_samples": 200,
+    "ci_high": -0.758826,
+    "ci_low": -0.768817,
     "method": "partial_rank_correlation",
     "option": "new_capability",
     "parameter": "new_capability_cost_overrun_multiplier",
@@ -60,9 +60,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.585404,
-    "ci_low": 0.569958,
+    "bootstrap_samples": 200,
+    "ci_high": 0.585281,
+    "ci_low": 0.568036,
     "method": "partial_rank_correlation",
     "option": "new_capability",
     "parameter": "value_per_success_eur",
@@ -70,9 +70,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.861491,
-    "ci_low": 0.852852,
+    "bootstrap_samples": 200,
+    "ci_high": 0.862843,
+    "ci_low": 0.852392,
     "method": "partial_rank_correlation",
     "option": "stabilize_core",
     "parameter": "baseline_failure_rate",
@@ -80,9 +80,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": 0.855888,
-    "ci_low": 0.845486,
+    "bootstrap_samples": 200,
+    "ci_high": 0.854067,
+    "ci_low": 0.845175,
     "method": "partial_rank_correlation",
     "option": "stabilize_core",
     "parameter": "stabilize_failure_reduction",
@@ -90,9 +90,9 @@
     "signal_class": "decision_support"
   },
   {
-    "bootstrap_samples": 40,
-    "ci_high": -0.616246,
-    "ci_low": -0.636926,
+    "bootstrap_samples": 200,
+    "ci_high": -0.615195,
+    "ci_low": -0.634367,
     "method": "partial_rank_correlation",
     "option": "stabilize_core",
     "parameter": "stabilize_core_launch_delay_months",

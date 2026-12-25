@@ -20,4 +20,4 @@ The published case runs without a like-for-like calibration dataset. This file d
 
 ## Still missing
 
-The proxy benchmark is not a like-for-like calibration source, and no modelled range in the published case comes from public data yet.
+The proxy benchmark is not a like-for-like calibration source. The range for `baseline_failure_rate` was set by hand to roughly follow it. No other range in the published case comes from data.

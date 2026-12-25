@@ -3,4 +3,4 @@
 - Why: No option clears both guardrails, so the policy falls back to expected value.
 - Best excluded alternative: **Feature Extension**.
 - Expected-value comparison: the selected option leads **Feature Extension** by €176,174.
-- Published run: `20,000` worlds, seed `42`, annual volume `250,000`, horizon `2` years, discount rate `8%`, declared model version `5.0.0`.
+- Published run: `20,000` worlds, seed `42`, annual volume `250,000`, horizon `2` years, discount rate `8%`, declared model version `6.0.0`.

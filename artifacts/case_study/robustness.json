@@ -254,10 +254,10 @@
     {
       "switch_type_modes": "exact_match",
       "switching_options_observed": "Do Nothing",
-      "switching_value_max": 609360.573822,
-      "switching_value_min": 594458.396419,
+      "switching_value_max": 1417442.645862,
+      "switching_value_min": 1390639.126849,
       "threshold_label": "Regret cap",
-      "threshold_name": "maximum_mean_regret_eur"
+      "threshold_name": "maximum_p95_regret_eur"
     },
     {
       "switch_type_modes": "no_switch_observed",
@@ -392,7 +392,7 @@
     {
       "parameter": "stabilize_failure_reduction",
       "recommendation_changed": true,
-      "selected_option": "do_nothing",
+      "selected_option": "feature_extension",
       "stress_level": "low",
       "tested_value": 0.4
     },

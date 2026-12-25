@@ -51,16 +51,16 @@
       "value": -300000.0
     },
     {
-      "assumption_name": "maximum_mean_regret_eur",
-      "business_meaning": "Highest acceptable mean regret before an option fails the regret guardrail.",
+      "assumption_name": "maximum_p95_regret_eur",
+      "business_meaning": "Highest acceptable P95 regret before an option fails the regret guardrail.",
       "evidence_ids": [],
-      "last_updated": "2026-04-05",
+      "last_updated": "2026-11-13",
       "owner": "Tomasz Solis",
-      "reason_for_choice": "Keeps the selected option from being attractive only in expectation while being broadly dominated across worlds.",
-      "source_reference": "Synthetic regret tolerance for a single major product-platform bet.",
+      "reason_for_choice": "Caps the gap to the best option that 95% of worlds stay under. Tail regret is used because mean regret is expected value restated and would add no information.",
+      "source_reference": "Synthetic tail-regret tolerance for a single major product-platform bet.",
       "source_type": "portfolio_governance_assumption",
       "unit": "eur",
-      "value": 450000.0
+      "value": 750000.0
     },
     {
       "assumption_name": "ev_tolerance_eur",

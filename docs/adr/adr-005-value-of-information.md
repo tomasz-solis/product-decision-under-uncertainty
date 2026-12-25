@@ -11,7 +11,7 @@ EVPPI is estimated by splitting the sampled worlds into equal-count quantile bin
 
 ## Why
 
-The narrative already said the most useful output of a sensitivity analysis is what to measure next, for example better telemetry on do-nothing drift cost before committing. That was prose. EVPI and EVPPI turn it into a euro figure, which is what a stakeholder needs to prioritise spending on measurement or discovery.
+The narrative already said the most useful output of a sensitivity analysis is what to measure next, for example better telemetry on do-nothing drift cost before committing. That was prose. EVPI and EVPPI turn it into a euro figure, which is what a stakeholder needs to prioritise spending on measurement or discovery. The figure also corrected the example: in the published run drift cost has an EVPPI of €0 and `extension_uptake` leads at €72k.
 
 EVPI also has a clean meaning here: it equals the mean regret of the expected-value-optimal option, so it caps what any data collection could be worth. That ties the view to the regret measures the policy already uses.
 

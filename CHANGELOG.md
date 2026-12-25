@@ -4,8 +4,18 @@ Changes to the decision model and its published case study, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Fixed
+
+- Decision-rule comparison: each rule is now scored on changes from today and again with today's failure losses counted. The old table used the first only and read as "a risk-averse team should do nothing". Counting the losses reverses that. The guardrail policy no longer counts as a rule that agrees with itself.
+- The app's scenario table follows the guardrails set on screen. It used the config's limits before.
+- The no-YAML form keeps each input's own relative spread, so an unchanged form gives the published result. It narrowed the ranges before.
+- The public-proxy toggle moves the typical failure rate and keeps the range. It narrowed the range to 10% before, which could change the pick by itself.
+- Driver analysis: an input that never varies has a partial rank correlation of 0. It could show noise before.
+- The driver note no longer says it shows what would change the recommendation.
+
 ### Added
 
+- Assumption switches: the value of each input at which the pick changes, with the reason. Published as `artifacts/case_study/assumption_switches.{json,md}`, a CASE_STUDY.md section, and the first table in the app.
 - Value of information: EVPI and per-parameter EVPPI, published as `artifacts/case_study/value_of_information.{json,md}` and a new CASE_STUDY.md section. Shows which uncertainty is worth resolving before deciding (see ADR-005 and METHODS.md).
 - `LICENSE` (MIT).
 - `Makefile` with the common commands (`install`, `app`, `artifacts`, `evidence`, `test`, `lint`, `format`, `type`, `check`, `ci`).
@@ -14,7 +24,19 @@ Changes to the decision model and its published case study, in [Keep a Changelog
 - Architecture decision records: ADR-002 (guardrailed expected-value policy), ADR-003 (shared latent regression draw), ADR-004 (monthly timing and discounting), ADR-005 (value of information).
 - README header: headline result, run and demo links, status badges.
 
-## [5.0.0] - Current published model
+## [6.0.0] - Current published model
+
+### Added
+
+- Decision-rule comparison: the pick under expected value, the guardrail policy, lowest P95 regret, an EV and CVaR blend, and an exponential-utility certainty equivalent. Published as `artifacts/case_study/decision_rules.{json,md}`, a CASE_STUDY.md section and an app table. The two risk-averse rules report the setting at which the pick changes (see METHODS.md).
+
+### Changed
+
+- The regret guardrail caps P95 regret, not mean regret. Mean regret equals E[best option] minus the option's EV, so the old cap was an EV floor and the EV-tolerance tie-break could never fire. The config key is `decision_policy.maximum_p95_regret_eur` (was `maximum_mean_regret_eur`), default €750,000. A config with the old key fails validation.
+- Published case: the mid-range recommendation is unchanged (Stabilize Core on the EV fallback). The reliability-crisis scenario now selects Stabilize Core, not Do Nothing. The regret-cap switching value moved from €609k to €1,417k.
+- Eligibility and scenario tables show P95 regret next to the regret slack. The trade-off chart plots expected value against P95 regret.
+
+## [5.0.0]
 
 ### Added
 

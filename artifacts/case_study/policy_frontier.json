@@ -18,14 +18,14 @@
     },
     {
       "all_options_considered": true,
-      "current_value": 450000.0,
+      "current_value": 750000.0,
       "first_switching_option": "do_nothing",
-      "interpretation_note": "Full-option sweep: Stabilize Core switches to Do Nothing when the regret cap moves up to 609,360.57 EUR.",
+      "interpretation_note": "Full-option sweep: Stabilize Core switches to Do Nothing when the regret cap moves up to 1,417,442.65 EUR.",
       "switch_direction": "more_permissive",
       "switch_type": "exact_match",
-      "switching_value": 609360.573822,
+      "switching_value": 1417442.645862,
       "threshold_label": "Regret cap",
-      "threshold_name": "maximum_mean_regret_eur",
+      "threshold_name": "maximum_p95_regret_eur",
       "unit": "eur"
     },
     {
@@ -53,12 +53,12 @@
       "unit": "eur"
     },
     {
-      "current_value": 450000.0,
-      "interpretation_note": "Feature Extension already passes the regret cap.",
-      "status": "already_non_binding",
-      "switching_value": null,
+      "current_value": 750000.0,
+      "interpretation_note": "Feature Extension becomes eligible on regret once the cap rises to 1,045,854.44 EUR.",
+      "status": "switch_observed",
+      "switching_value": 1045854.439613,
       "threshold_label": "Regret cap",
-      "threshold_name": "maximum_mean_regret_eur",
+      "threshold_name": "maximum_p95_regret_eur",
       "unit": "eur"
     },
     {
@@ -82,12 +82,12 @@
       "unit": "eur"
     },
     {
-      "current_value": 450000.0,
-      "interpretation_note": "Feature Extension already passes the regret cap.",
-      "status": "already_non_binding",
-      "switching_value": null,
+      "current_value": 750000.0,
+      "interpretation_note": "Feature Extension becomes eligible on regret once the cap rises to 1,045,854.44 EUR.",
+      "status": "switch_observed",
+      "switching_value": 1045854.439613,
       "threshold_label": "Regret cap",
-      "threshold_name": "maximum_mean_regret_eur",
+      "threshold_name": "maximum_p95_regret_eur",
       "unit": "eur"
     },
     {

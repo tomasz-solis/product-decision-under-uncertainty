@@ -12,13 +12,13 @@
     "p95_value_eur": 1268353.62564,
     "passes_downside_floor": false,
     "passes_regret_cap": true,
-    "regret_slack_eur": 318543.491168,
+    "regret_slack_eur": 136459.465626,
     "win_rate": 0.58135
   },
   {
     "downside_slack_eur": -120803.720046,
     "eligible": false,
-    "failure_reason": "misses_downside_floor",
+    "failure_reason": "misses_downside_floor_and_regret_cap",
     "mean_regret_eur": 307630.153475,
     "mean_value_eur": 197059.823415,
     "median_value_eur": 156314.066766,
@@ -27,8 +27,8 @@
     "p95_regret_eur": 1045854.439613,
     "p95_value_eur": 944158.492163,
     "passes_downside_floor": false,
-    "passes_regret_cap": true,
-    "regret_slack_eur": 142369.846525,
+    "passes_regret_cap": false,
+    "regret_slack_eur": -295854.439613,
     "win_rate": 0.33645
   },
   {
@@ -44,7 +44,7 @@
     "p95_value_eur": -69715.785317,
     "passes_downside_floor": true,
     "passes_regret_cap": false,
-    "regret_slack_eur": -159360.573822,
+    "regret_slack_eur": -667442.645862,
     "win_rate": 0.0821
   },
   {
@@ -60,7 +60,7 @@
     "p95_value_eur": -539891.117923,
     "passes_downside_floor": false,
     "passes_regret_cap": false,
-    "regret_slack_eur": -1046228.231063,
+    "regret_slack_eur": -1639646.758242,
     "win_rate": 0.0001
   }
 ]

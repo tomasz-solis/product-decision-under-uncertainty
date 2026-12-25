@@ -43,9 +43,9 @@
     "eligible_option_count": 0,
     "selected_option": "stabilize_core",
     "switch_from_baseline": false,
-    "tested_value": 400000.0,
+    "tested_value": 700000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -55,9 +55,9 @@
     "eligible_option_count": 0,
     "selected_option": "stabilize_core",
     "switch_from_baseline": false,
-    "tested_value": 450000.0,
+    "tested_value": 750000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -67,9 +67,9 @@
     "eligible_option_count": 0,
     "selected_option": "stabilize_core",
     "switch_from_baseline": false,
-    "tested_value": 500000.0,
+    "tested_value": 800000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -79,9 +79,9 @@
     "eligible_option_count": 0,
     "selected_option": "stabilize_core",
     "switch_from_baseline": false,
-    "tested_value": 550000.0,
+    "tested_value": 850000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -91,9 +91,129 @@
     "eligible_option_count": 0,
     "selected_option": "stabilize_core",
     "switch_from_baseline": false,
-    "tested_value": 600000.0,
+    "tested_value": 900000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 950000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1000000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1050000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1100000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1150000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1200000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1250000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1300000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1350000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
+  },
+  {
+    "baseline_selected_option": "stabilize_core",
+    "binding_constraint": "guardrails_relaxed",
+    "comparison_option": "feature_extension",
+    "comparison_option_role": "best_excluded_option",
+    "eligible_option_count": 0,
+    "selected_option": "stabilize_core",
+    "switch_from_baseline": false,
+    "tested_value": 1400000.0,
+    "threshold_label": "Regret cap",
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -103,9 +223,9 @@
     "eligible_option_count": 1,
     "selected_option": "do_nothing",
     "switch_from_baseline": true,
-    "tested_value": 609360.573822,
+    "tested_value": 1417442.645862,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",
@@ -115,9 +235,9 @@
     "eligible_option_count": 1,
     "selected_option": "do_nothing",
     "switch_from_baseline": true,
-    "tested_value": 650000.0,
+    "tested_value": 1450000.0,
     "threshold_label": "Regret cap",
-    "threshold_name": "maximum_mean_regret_eur"
+    "threshold_name": "maximum_p95_regret_eur"
   },
   {
     "baseline_selected_option": "stabilize_core",

@@ -9,11 +9,11 @@ from __future__ import annotations
 import pandas as pd
 
 from simulator.visualizations import (
-    create_executive_summary_table,
+    INK,
+    OPTION_PATTERNS,
+    PAPER,
     create_guardrail_chart,
     create_ranked_payoff_profile,
-    create_regret_comparison,
-    create_risk_profile_chart,
     create_scenario_comparison,
     create_stability_chart,
 )
@@ -66,19 +66,39 @@ def test_ranked_payoff_profile_draws_range_mean_and_median_per_option() -> None:
     assert "Discounted value" in figure.layout.xaxis.title.text
 
 
+def test_only_the_pick_is_solid_ink_in_every_chart_that_ranks_options() -> None:
+    """The pick has to stand out without colour, so every other option is an outline."""
+
+    pick = "feature_extension"
+    payoff = create_ranked_payoff_profile(_summary(), recommended_option=pick)
+    assert [trace.fillcolor for trace in payoff.data[::3]] == [PAPER, INK]
+    assert list(payoff.layout.yaxis.ticktext) == ["Stabilize Core", "<b>Feature Extension</b>"]
+
+    scenarios = pd.DataFrame(
+        [
+            {"option": option, "scenario": "base", "mean_value_eur": 1.0}
+            for option in OPTION_PATTERNS
+        ]
+    )
+    bars = create_scenario_comparison(scenarios, {}, recommended_option=pick).data
+    assert [bar.name for bar in bars if bar.marker.color == INK] == ["Feature Extension"]
+    others = [bar.marker.pattern.shape for bar in bars if bar.marker.color != INK]
+    assert len(set(others)) == len(others) == 3
+
+
 def test_guardrail_chart_marks_both_thresholds() -> None:
     eligibility = pd.DataFrame(
         [
             {"option": "stabilize_core", "mean_value_eur": 500000.0, "p05_value_eur": -100000.0,
-             "mean_regret_eur": 50000.0},
+             "p95_regret_eur": 50000.0},
             {"option": "feature_extension", "mean_value_eur": 450000.0, "p05_value_eur": -250000.0,
-             "mean_regret_eur": 90000.0},
+             "p95_regret_eur": 90000.0},
         ]
     )
     figure = create_guardrail_chart(
         eligibility,
         minimum_p05_value_eur=-300000.0,
-        maximum_mean_regret_eur=300000.0,
+        maximum_p95_regret_eur=300000.0,
         recommended_option="stabilize_core",
     )
     # Two markers (downside, regret) per option.
@@ -106,17 +126,6 @@ def test_stability_chart_plots_ev_and_p05_ranges() -> None:
     assert figure.layout.yaxis.title.text == "Observed range (EUR)"
 
 
-def test_risk_profile_chart_has_percentile_series() -> None:
-    figure = create_risk_profile_chart(_summary())
-    assert [trace.name for trace in figure.data] == ["P05", "Median", "P95"]
-    assert figure.layout.barmode == "group"
-
-
-def test_regret_comparison_has_mean_and_p95_series() -> None:
-    figure = create_regret_comparison(_diagnostics())
-    assert [trace.name for trace in figure.data] == ["Mean regret", "P95 regret"]
-
-
 def test_scenario_comparison_uses_metadata_labels() -> None:
     scenario_results = pd.DataFrame(
         [
@@ -133,19 +142,3 @@ def test_scenario_comparison_uses_metadata_labels() -> None:
     figure = create_scenario_comparison(scenario_results, metadata)
     assert [trace.name for trace in figure.data] == ["Stabilize Core", "Feature Extension"]
     assert list(figure.data[0].x) == ["Mid-range pressure", "Reliability crisis"]
-
-
-def test_executive_summary_table_formats_merged_metrics() -> None:
-    table = create_executive_summary_table(_summary(), _diagnostics())
-    assert list(table.columns) == [
-        "Option",
-        "Expected Value",
-        "P05",
-        "P95",
-        "Win Rate",
-        "Mean Regret",
-    ]
-    top = table.iloc[0]
-    assert top["Option"] == "Stabilize Core"
-    assert top["Expected Value"] == "EUR 500,000"
-    assert top["Win Rate"] == "52%"

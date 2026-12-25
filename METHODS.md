@@ -60,25 +60,51 @@ Where: `simulator/simulation.py::_option_timing_summary` and `simulator/simulati
 
 ### Guardrailed expected value
 
-An option is eligible only if it passes a downside floor (P05 ≥ threshold) and a regret cap (mean regret ≤ threshold). Among eligible options the highest EV wins; inside a set EV tolerance band, the lowest mean regret wins. If nothing clears both guardrails, the policy falls back to EV.
+An option is eligible only if it passes a downside floor (P05 ≥ threshold) and a regret cap (P95 regret ≤ threshold). Among eligible options the highest EV wins; inside a set EV tolerance band, the lowest P95 regret wins. If nothing clears both guardrails, the policy falls back to EV.
+
+The cap reads P95 regret because mean regret equals E[best option] minus the option's EV. A cap on it is an EV floor, and a mean-regret tie-break always agrees with the EV ranking.
 
 Why: it separates "is this option safe enough to consider?" from "which safe option is best?". The thresholds are explicit and configurable, so stakeholders argue with thresholds instead of the model.
 
 Where: `simulator/policy.py::select_recommendation` and `simulator/config.yaml` (`decision_policy`).
 
+### Assumption switches
+
+Holds one uncertain input at one value at a time, across its own low-to-high range, while every other input keeps its sampled values. Applies the policy at each value and records where the selected option changes. Lognormal inputs run from P05 to P95.
+
+Why: it answers "which input, if we learned it, would change the call?" Rank correlation cannot answer that. An input can drive one option's payoff and never change which option is picked.
+
+Limits: it moves one input at a time. It reuses the same sampled worlds, runs the model at 9 or 10 values per input and interpolates the option figures between them, so a switch point is accurate to about 2% of the input's range. Learning an input also removes its uncertainty, so an option can switch in by clearing the guardrails without the highest expected value. The table gives the reason for each switch.
+
+Where: `simulator/assumption_switches.py::assumption_switches` and `artifacts/case_study/assumption_switches.json`.
+
 ### Policy frontier (full-option threshold sweep)
 
-For each threshold (downside floor, regret cap, EV tolerance), sweeps the value across a grid and reruns the full policy at each point. Records the first value that changes the selected option across all options.
+For each threshold (downside floor, regret cap, EV tolerance), tests every value at which an option starts or stops passing and reruns the policy on the same simulated results. Records the first value that changes the selected option across all options.
 
 Why: it answers "how wrong would this threshold have to be for the recommendation to flip?" In a stakeholder review that is more useful than the recommendation itself.
 
 Where: `simulator/policy.py::policy_frontier_analysis` and `simulator/policy.py::policy_frontier_grid`.
 
+### Decision-rule comparison
+
+Scores the same sampled worlds under five rules: highest expected value, lowest P95 regret, highest P05, expected value blended with CVaR 5%, and an exponential-utility certainty equivalent. The guardrail policy is not counted as a sixth, because on its fallback it repeats the first rule.
+
+Each rule is scored twice. Payoffs are changes from today, so they leave out the failure losses the checkout already carries. Those losses are the same for every option in a given world, so they cancel out of expected-value gaps and regret. They do not cancel out of a rule that reads one option's bad outcomes, because the worlds with high losses are also the worlds where fixing failures pays most. The second score subtracts them.
+
+Why: a recommendation that holds under one decision rule only is a property of the rule. A pick that changes with the starting point is a property of the starting point. In the published run, the cautious rules move to Do Nothing when counting changes from today and stay with Stabilize Core when the losses count.
+
+The last two rules need a parameter (a tail weight, a risk tolerance) that nothing in the model supports. They are swept from risk-neutral towards risk-averse, and the artifact records the first setting at which the pick changes. Tail weight runs from 0 to 1 in steps of 0.01. Risk tolerance runs from 100 times the payoff spread down to 0.01 times it, on a log grid of 401 points.
+
+Limits: the switch points are grid values, accurate to one grid step. Lowest P95 regret stands in for minimax regret, because the maximum regret over sampled worlds is one draw from the tail and moves with the seed. The certainty equivalent assumes constant absolute risk aversion.
+
+Where: `simulator/decision_rules.py::decision_rule_comparison` and `artifacts/case_study/decision_rules.json`.
+
 ### Descriptive-vs-causal separation
 
-The payoff-delta diagnostic (which parameters move with the payoff gap between the selected option and its comparison) and the policy frontier (which threshold change flips the recommendation) are kept strictly apart in code, docs and artifacts.
+The payoff-delta diagnostic (which parameters move with the payoff gap between the selected option and its comparison) and the results that apply the policy (assumption switches and the policy frontier) are kept strictly apart in code, docs and artifacts.
 
-Why: it avoids presenting a descriptive correlation as the answer to a causal question. A parameter that moves with the payoff gap is not a threshold that controls the recommendation. METHODOLOGY.md and CASE_STUDY.md both say so.
+Why: it avoids presenting a descriptive correlation as the answer to a causal question. An input that moves with the payoff gap does not always change the pick. METHODOLOGY.md and CASE_STUDY.md both say so.
 
 Where: `simulator/policy.py::payoff_delta_diagnostic` vs `simulator/policy.py::policy_frontier_analysis`.
 
@@ -86,13 +112,13 @@ Where: `simulator/policy.py::payoff_delta_diagnostic` vs `simulator/policy.py::p
 
 ### Partial rank correlation with bootstrap CI
 
-For each option and parameter, computes the partial rank correlation with the option payoff, controlling for all other parameters. A bootstrap CI uses 40 resamples. Rows whose CI crosses zero are dropped.
+For each option and parameter, computes the partial rank correlation with the option payoff, controlling for all other parameters. A bootstrap CI uses 200 resamples. Rows whose CI crosses zero are dropped.
 
 Why: plain Spearman correlations can be spurious when parameters are correlated with each other, which they are here by design. The CI filter means only robust drivers appear in the driver analysis and the recommendation text.
 
 Limits: it is still a linear approximation in rank space and misses non-linear interactions.
 
-Where: `simulator/analytics.py::_partial_rank_correlations`, `simulator/analytics.py::_bootstrap_partial_rank_correlations`, `simulator/analytics.py::driver_analysis`.
+Where: `simulator/analytics.py::_partial_rank_correlations`, `simulator/analytics.py::_ResampledRanks`, `simulator/analytics.py::driver_analysis`.
 
 ### Independence ablation (dependency-model check)
 
@@ -122,7 +148,7 @@ Where: `simulator/analytics.py::stability_analysis` and `simulator/robustness.py
 
 A driver is published only if its absolute partial rank correlation clears a set threshold (default 0.10) and its bootstrap CI doesn't cross zero.
 
-Why: it keeps small, noisy associations out of the driver analysis. The published drivers are the ones to watch if the recommendation were to change.
+Why: it keeps small, noisy associations out of the driver analysis. The published drivers explain one option's payoff. The assumption switches show what would change the pick.
 
 Where: `simulator/output_utils.py::material_driver_rows` and `simulator/config.yaml` (`analysis.sensitivity_materiality_threshold_abs_spearman`).
 
@@ -130,9 +156,9 @@ Where: `simulator/output_utils.py::material_driver_rows` and `simulator/config.y
 
 Measures how much the decision would improve if uncertainty were resolved before choosing. EVPI (expected value of perfect information) is the gain from resolving everything. EVPPI (expected value of partial perfect information) is the gain from resolving one parameter alone, estimated by splitting the sampled worlds into equal-count quantile bins of that parameter and taking the best option by conditional mean in each bin.
 
-Why: it gives a euro answer to "what should we measure first?". EVPI equals the mean regret of the expected-value-optimal option, so it caps what any data collection could be worth. The EVPPI ranking turns "get telemetry on drift cost before deciding" into a spending priority you can defend.
+Why: it gives a euro answer to "what should we measure first?". EVPI equals the mean regret of the expected-value-optimal option, so it caps what any data collection could be worth. The EVPPI ranking turns "measure this first" into a spending priority you can defend. In the published run it puts `extension_uptake` first (€72k) and gives do-nothing drift cost €0, even though drift cost is the strongest driver of the Do Nothing payoff.
 
-Limits: the binned estimator stays within `[0, EVPI]`, but it is coarse for continuous parameters and the values don't add up across parameters. It uses the expected-value-optimal action (the risk-neutral baseline), not the guardrailed policy pick.
+Limits: the binned estimator stays within `[0, EVPI]`, but it is coarse for continuous parameters and the values don't add up across parameters. It uses the option with the highest expected value, not the policy pick. The two are the same in the published run and can differ in another one.
 
 Where: `simulator/analytics.py::value_of_information` and `simulator/analytics.py::_evppi_for_parameter`.
 

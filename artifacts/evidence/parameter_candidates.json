@@ -105,7 +105,7 @@
   ],
   "governance_only_targets": [
     "decision_policy.minimum_p05_value_eur",
-    "decision_policy.maximum_mean_regret_eur",
+    "decision_policy.maximum_p95_regret_eur",
     "decision_policy.ev_tolerance_eur"
   ],
   "profile_status": "profiled",

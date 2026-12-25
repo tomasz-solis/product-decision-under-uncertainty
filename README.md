@@ -6,9 +6,9 @@
 
 Decision analysis for one irreversible platform investment. It shows which option to pick and what would have to change for the answer to flip.
 
-In the published run the recommendation is `Stabilize Core`. No option clears both guardrails, so the policy falls back to expected value, where `Stabilize Core` leads. [NARRATIVE.md](NARRATIVE.md) explains why that result is more interesting than it sounds.
+In the published run the recommendation is `Stabilize Core`. No option clears both guardrails, so the policy falls back to expected value, where `Stabilize Core` leads. It misses the investment-loss floor by €61k. The nearest thing that would change the pick is an assumption: if 33% of users took up the extension, not 30%, the pick becomes `Feature Extension`, because it alone would clear both guardrails. `Stabilize Core` would still have the higher expected value. [NARRATIVE.md](NARRATIVE.md) walks through it.
 
-**[Live demo](https://beforeyouship.streamlit.app/)**: move the guardrail thresholds in the sidebar and watch the recommendation and policy frontier update. Nothing to install. If the app is asleep, it wakes in a few seconds.
+**[Live demo](https://beforeyouship.streamlit.app/)**: move the guardrail thresholds in the sidebar and watch the recommendation and what would change it update. Nothing to install. If the app is asleep, it may take a moment to wake.
 
 To use your own numbers, download the config template from the sidebar. Set your own costs, volumes, rates, correlations, scenarios and guardrails, then upload it. The app validates the file and runs your case. The Downloads tab exports a one-page decision brief (HTML or Markdown).
 
@@ -16,7 +16,7 @@ To use your own numbers, download the config template from the sidebar. Set your
 
 - A Monte Carlo simulator with explicit costs, event-based release risk, correlated inputs and monthly cashflows.
 - A decision policy that picks the option from expected value, downside and regret.
-- Generated JSON and markdown artifacts for the published case: guardrail eligibility, a full-option policy frontier, stability checks and a separate robustness report.
+- Generated JSON and markdown artifacts for the published case: guardrail eligibility, the assumption values and limits that would change the pick, a comparison with five other decision rules, stability checks and a separate robustness report.
 - A Streamlit app for exploring reruns of the same model.
 
 ## Scope
@@ -37,13 +37,13 @@ Assumptions are tracked in [simulator/parameter_provenance.md](simulator/paramet
 
 ## When to use this pattern
 
-A standard business case gives one payoff number per option, or three (base, upside, downside) if the author is careful. That assumes the decision maker trades expected value against tail risk one for one.
+A standard business case gives one payoff number per option, or three (base, upside, downside) if the author is careful. That treats the decision maker as indifferent to risk.
 
 Use this pattern when:
 
 - Tail risk differs between options: a lognormal cost of release regressions, a downside floor someone actually cares about, or regret that grows faster for some options.
 - The options are mutually exclusive, so opportunity cost has to be in the analysis.
-- You need to say what would change the call. Point estimates can't answer "how wrong would we have to be for the recommendation to flip?" The policy frontier can.
+- You need to say what would change the call. Point estimates can't answer "how wrong would we have to be for the recommendation to flip?" The assumption switches and the policy frontier can.
 - The assumptions are elicited, not measured. Tracking where each one came from stands in for calibration, and a reviewer can challenge one assumption instead of the whole model.
 
 Stick with a standard DCF business case when you have historical outcomes to regress on, the options are independent and can be revisited later, or stakeholders will reject Monte Carlo as too academic. Sometimes two sentences and a discount rate are the right tool.
@@ -57,6 +57,8 @@ graph TD
     sim["simulator/simulation\n(Monte Carlo · options)"]
     analytics["simulator/analytics\n(summarize · sensitivity · drivers)"]
     policy["simulator/policy\n(guardrails · frontier · recommendation)"]
+    rules["simulator/decision_rules\n(pick under other decision rules)"]
+    switches["simulator/assumption_switches\n(input values that change the pick)"]
     provenance["simulator/provenance\n(registries · manifest)"]
     reporting["simulator/reporting\n(artifact generation)"]
     robustness["simulator/robustness\n(convergence · stress tests)"]
@@ -65,6 +67,8 @@ graph TD
     app --> sim
     app --> analytics
     app --> policy
+    app --> rules
+    app --> switches
     app --> provenance
     app --> reporting
     sim --> config
@@ -72,6 +76,11 @@ graph TD
     policy --> analytics
     reporting --> analytics
     reporting --> policy
+    reporting --> rules
+    rules --> policy
+    reporting --> switches
+    switches --> policy
+    switches --> sim
     robustness --> analytics
     robustness --> policy
 ```

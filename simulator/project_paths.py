@@ -11,7 +11,6 @@ CALIBRATION_CONTRACT_PATH = Path("simulator/calibration_contract.yaml")
 
 PUBLIC_DATA_DIR = Path("data/public")
 SOURCE_MANIFEST_PATH = PUBLIC_DATA_DIR / "sources.yaml"
-SOURCE_TEMPLATE_PATH = PUBLIC_DATA_DIR / "sources.template.yaml"
 
 CASE_STUDY_ARTIFACTS_DIR = Path("artifacts/case_study")
 EVIDENCE_ARTIFACTS_DIR = Path("artifacts/evidence")

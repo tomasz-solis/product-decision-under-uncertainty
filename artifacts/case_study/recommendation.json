@@ -1,9 +1,9 @@
 {
   "best_excluded_downside_slack_eur": -120803.720046,
-  "best_excluded_failure_reason": "misses_downside_floor",
+  "best_excluded_failure_reason": "misses_downside_floor_and_regret_cap",
   "best_excluded_mean_value_eur": 197059.823415,
   "best_excluded_option": "feature_extension",
-  "best_excluded_regret_slack_eur": 142369.846525,
+  "best_excluded_regret_slack_eur": -295854.439613,
   "binding_constraint": "guardrails_relaxed",
   "comparison_margin_eur": 176173.644642,
   "comparison_mean_value_eur": 197059.823415,
@@ -22,6 +22,6 @@
   "selected_option": "stabilize_core",
   "selected_p05_value_eur": -360761.416674,
   "selected_reason_type": "guardrails_relaxed_highest_ev",
-  "selected_regret_slack_eur": 318543.491168,
+  "selected_regret_slack_eur": 136459.465626,
   "selection_reason": "No option passes both guardrails, so the policy falls back to the highest expected value."
 }

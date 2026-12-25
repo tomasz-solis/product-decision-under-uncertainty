@@ -8,6 +8,7 @@ from app import (
     _compute_simulation,
     _evidence_candidate_value,
     _overlay_evidence,
+    _overridden_input_labels,
     _verdict_line,
     build_config_from_form,
     build_decision_brief,
@@ -18,10 +19,10 @@ from app import (
 from simulator.analytics import (
     decision_diagnostics,
     driver_analysis,
-    sensitivity_analysis,
     summarize_results,
 )
 from simulator.app_state import AppOutputs
+from simulator.assumption_switches import AssumptionSwitchRow
 from simulator.config import (
     DecisionPolicyConfig,
     apply_scenario,
@@ -31,6 +32,7 @@ from simulator.config import (
     load_config,
     validate_config,
 )
+from simulator.decision_rules import decision_rule_comparison
 from simulator.output_utils import labeled_option
 from simulator.policy import (
     build_policy_eligibility_table,
@@ -40,7 +42,12 @@ from simulator.policy import (
     select_recommendation,
 )
 from simulator.project_paths import CONFIG_PATH
-from simulator.simulation import run_all_scenarios, run_simulation
+from simulator.simulation import (
+    apply_policy_to_scenarios,
+    run_all_scenarios,
+    run_simulation,
+    status_quo_failure_loss,
+)
 
 
 def _build_outputs(
@@ -67,7 +74,6 @@ def _build_outputs(
         results=results,
         summary=summary,
         diagnostics=diagnostics,
-        sensitivity=sensitivity_analysis(results),
         driver_analysis=driver_analysis(results),
         scenario_results=run_all_scenarios(CONFIG_PATH, n_worlds=n_worlds, seed=seed),
         recommendation=recommendation,
@@ -75,7 +81,23 @@ def _build_outputs(
         payoff_delta=payoff_delta_diagnostic(results, recommendation, analysis),
         policy_frontier=policy_frontier_analysis(summary, diagnostics, policy, recommendation),
         policy_frontier_grid=policy_frontier_grid(summary, diagnostics, policy, recommendation),
+        decision_rules=decision_rule_comparison(
+            results, recommendation, status_quo_failure_loss(results, simulation_settings)
+        ),
     )
+
+
+_SWITCHES: list[AssumptionSwitchRow] = [
+    {
+        "parameter": "extension_uptake",
+        "typical_value": 0.30,
+        "switch_value": 0.325,
+        "direction": "higher",
+        "switch_option": "feature_extension",
+        "switch_reason_type": "only_option_passing_guardrails",
+        "share_of_range": 0.0625,
+    }
+]
 
 
 def _metadata(scenario_label: str = "Mid-range pressure") -> dict[str, object]:
@@ -87,7 +109,7 @@ def _metadata(scenario_label: str = "Mid-range pressure") -> dict[str, object]:
         "annual_volume": 250000,
         "time_horizon_years": 2,
         "discount_rate_annual": 0.08,
-        "declared_model_version": "5.0.0",
+        "declared_model_version": "6.0.0",
     }
 
 
@@ -98,7 +120,7 @@ def test_compute_outputs_exposes_thresholds_and_splits_the_cache() -> None:
     for name in (
         "config_path",
         "minimum_p05_value_eur",
-        "maximum_mean_regret_eur",
+        "maximum_p95_regret_eur",
         "ev_tolerance_eur",
     ):
         assert name in params
@@ -106,7 +128,7 @@ def test_compute_outputs_exposes_thresholds_and_splits_the_cache() -> None:
 
     sim_params = set(inspect.signature(_compute_simulation).parameters)
     assert sim_params == {"config_path", "n_worlds", "seed", "scenario"}
-    for guardrail in ("minimum_p05_value_eur", "maximum_mean_regret_eur", "ev_tolerance_eur"):
+    for guardrail in ("minimum_p05_value_eur", "maximum_p95_regret_eur", "ev_tolerance_eur"):
         assert guardrail not in sim_params  # moving a guardrail must not re-simulate
 
 
@@ -123,7 +145,7 @@ def test_loosening_the_regret_cap_makes_do_nothing_eligible() -> None:
     loosened_policy = DecisionPolicyConfig(
         name=base.name,
         minimum_p05_value_eur=base.minimum_p05_value_eur,
-        maximum_mean_regret_eur=800_000.0,
+        maximum_p95_regret_eur=1_600_000.0,
         ev_tolerance_eur=base.ev_tolerance_eur,
     )
     loosened = build_policy_eligibility_table(summary, diagnostics, loosened_policy).set_index(
@@ -139,13 +161,16 @@ def test_decision_brief_carries_recommendation_scenario_and_tables() -> None:
 
     outputs = _build_outputs()
     policy = get_decision_policy(load_config(CONFIG_PATH))
-    markdown, brief_html = build_decision_brief(outputs, _metadata(), policy)
+    markdown, brief_html = build_decision_brief(outputs, _metadata(), policy, _SWITCHES)
 
     assert markdown.startswith("# Decision brief")
     assert "## Recommendation" in markdown
     assert "Mid-range pressure" in markdown
     assert "Guardrails" in markdown
     assert "| Option |" in markdown
+    assert "Extension uptake" in markdown
+    assert "33% or more" in markdown
+    assert "Published run" not in markdown  # an exported rerun must not claim that label
 
     assert "<table" in brief_html
     assert "Mid-range pressure" in brief_html
@@ -161,6 +186,7 @@ def test_decision_brief_html_escapes_scenario_label() -> None:
         outputs,
         _metadata(scenario_label="<script>x</script>"),
         policy,
+        [],
     )
 
     assert "<script>x</script>" not in brief_html
@@ -220,15 +246,77 @@ def test_build_config_from_form_produces_a_valid_config() -> None:
     assert base["simulation"]["annual_volume"] != 400_000  # deep copy left the base untouched
 
 
-def test_evidence_overlay_pins_baseline_and_stays_valid() -> None:
-    """The evidence toggle must pin baseline_failure_rate via a validated config (A4)."""
+def test_proxy_overlay_moves_the_centre_and_keeps_the_range() -> None:
+    """The proxy may move the typical failure rate. It must not add certainty."""
 
     value = _evidence_candidate_value()
     assert value is not None
-    assert 0.0 < value < 1.0  # the HM Land Registry proxy candidate is available
+    base = load_config(CONFIG_PATH)
 
-    overlaid = _overlay_evidence(load_config(CONFIG_PATH), value)
-    validate_config(overlaid)  # raises if the overlay broke the config
-    spec = overlaid["params"]["baseline_failure_rate"]
-    assert spec["dist"] == "tri"  # a distribution, not a constant (stays a copula anchor)
-    assert spec["low"] <= round(value, 6) <= spec["high"]
+    spec = _overlay_evidence(base, value)["params"]["baseline_failure_rate"]
+    original = base["params"]["baseline_failure_rate"]
+    assert spec["mode"] == round(value, 6)
+    assert (spec["low"], spec["high"]) == (original["low"], original["high"])
+
+    # A proxy outside the configured range is held at its edge, so the config stays valid.
+    clamped = _overlay_evidence(base, 0.9)
+    assert clamped["params"]["baseline_failure_rate"]["mode"] == original["high"]
+    validate_config(clamped)
+
+
+def test_unchanged_form_reproduces_the_built_in_inputs() -> None:
+    """Pressing "Use these values" on an untouched form must not move the call."""
+
+    base = load_config(CONFIG_PATH)
+    params = base["params"]
+    values = {
+        **{
+            key: float(base["simulation"][key])
+            for key in ("annual_volume", "time_horizon_years", "discount_rate_annual")
+        },
+        **{
+            key: float(params[key]["mode"])
+            for key in ("baseline_failure_rate", "do_nothing_drift_cost_eur")
+        },
+        **{
+            key: float(params[key]["value"])
+            for key in params
+            if key.endswith("_upfront_cost_eur")
+        },
+    }
+    built = build_config_from_form(base, values)
+    for name, spec in params.items():
+        for field, value in spec.items():
+            assert built["params"][name][field] == value, name
+
+
+def test_scenarios_follow_the_live_guardrails() -> None:
+    """The scenario table must use the limits on screen, not the ones in the config."""
+
+    cfg = load_config(CONFIG_PATH)
+    policy = get_decision_policy(cfg)
+    results = run_all_scenarios(CONFIG_PATH, n_worlds=3000, seed=42)
+    unchanged = apply_policy_to_scenarios(results, policy)
+    assert list(unchanged["selected_option"]) == list(results["selected_option"])
+
+    loose = DecisionPolicyConfig(
+        name=policy.name,
+        minimum_p05_value_eur=-5_000_000.0,
+        maximum_p95_regret_eur=5_000_000.0,
+        ev_tolerance_eur=0.0,
+    )
+    assert bool(apply_policy_to_scenarios(results, loose)["eligible"].all())
+
+
+def test_scenario_notice_names_only_the_inputs_the_user_changed() -> None:
+    """A scenario that replaces a user's value has to be named. An unchanged one does not."""
+
+    cfg = load_config(CONFIG_PATH)
+    assert _overridden_input_labels(cfg, "reliability_crisis") == []
+    cfg["params"]["baseline_failure_rate"]["mode"] = 0.12
+    cfg["simulation"]["annual_volume"] = 400_000
+    assert _overridden_input_labels(cfg, "mid_range_pressure") == []
+    assert _overridden_input_labels(cfg, "reliability_crisis") == [
+        "Checkout failure rate",
+        "Annual volume",
+    ]

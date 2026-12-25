@@ -1,0 +1,87 @@
+{
+  "policy_selected_option": "stabilize_core",
+  "rows": [
+    {
+      "against_today": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      },
+      "rule": "expected_value",
+      "rule_label": "Highest expected value",
+      "switch_parameter": null,
+      "total_exposure": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      }
+    },
+    {
+      "against_today": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      },
+      "rule": "lowest_tail_regret",
+      "rule_label": "Lowest P95 regret",
+      "switch_parameter": null,
+      "total_exposure": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      }
+    },
+    {
+      "against_today": {
+        "selected_option": "do_nothing",
+        "switch_option": null,
+        "switch_value": null
+      },
+      "rule": "highest_bad_case",
+      "rule_label": "Highest P05",
+      "switch_parameter": null,
+      "total_exposure": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      }
+    },
+    {
+      "against_today": {
+        "selected_option": "stabilize_core",
+        "switch_option": "do_nothing",
+        "switch_value": 0.6
+      },
+      "rule": "mean_cvar_blend",
+      "rule_label": "Expected value blended with CVaR 5%",
+      "switch_parameter": "tail weight",
+      "total_exposure": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      }
+    },
+    {
+      "against_today": {
+        "selected_option": "stabilize_core",
+        "switch_option": "do_nothing",
+        "switch_value": 162195.845143
+      },
+      "rule": "certainty_equivalent",
+      "rule_label": "Certainty equivalent (exponential utility)",
+      "switch_parameter": "risk tolerance (EUR)",
+      "total_exposure": {
+        "selected_option": "stabilize_core",
+        "switch_option": null,
+        "switch_value": null
+      }
+    }
+  ],
+  "tail_probability": 0.05,
+  "total_exposure_p05_eur": {
+    "do_nothing": -5557077.101109,
+    "feature_extension": -5078703.696006,
+    "new_capability": -6503298.114184,
+    "stabilize_core": -4443060.796258
+  }
+}

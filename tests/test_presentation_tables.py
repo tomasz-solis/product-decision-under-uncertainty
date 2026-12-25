@@ -16,10 +16,8 @@ from simulator.presentation import (
     eligibility_display_table,
     frontier_display_table,
     payoff_delta_display_table,
-    runner_up_frontier_display_table,
     scenario_display_table,
     sensitivity_summary_note,
-    stability_frequency_table,
     summary_display_table,
     top_sensitivity_rows,
 )
@@ -71,7 +69,7 @@ def test_eligibility_display_table_maps_failure_reason_and_eligibility() -> None
                 "mean_value_eur": 500000.0,
                 "p05_value_eur": -100000.0,
                 "downside_slack_eur": 200000.0,
-                "mean_regret_eur": 50000.0,
+                "p95_regret_eur": 50000.0,
                 "regret_slack_eur": 250000.0,
                 "eligible": True,
                 "failure_reason": np.nan,
@@ -81,7 +79,7 @@ def test_eligibility_display_table_maps_failure_reason_and_eligibility() -> None
                 "mean_value_eur": 100000.0,
                 "p05_value_eur": -800000.0,
                 "downside_slack_eur": -500000.0,
-                "mean_regret_eur": 400000.0,
+                "p95_regret_eur": 400000.0,
                 "regret_slack_eur": -100000.0,
                 "eligible": False,
                 "failure_reason": "misses_downside_floor",
@@ -105,7 +103,7 @@ def test_scenario_display_table_has_expected_columns() -> None:
                 "option": "stabilize_core",
                 "mean_value_eur": 500000.0,
                 "p05_value_eur": -100000.0,
-                "mean_regret_eur": 50000.0,
+                "p95_regret_eur": 50000.0,
                 "eligible": True,
                 "win_rate": 0.55,
             }
@@ -118,7 +116,7 @@ def test_scenario_display_table_has_expected_columns() -> None:
         "Option",
         "Expected Value",
         "P05",
-        "Mean Regret",
+        "P95 Regret",
         "Eligible",
         "Win Rate",
     ]
@@ -143,7 +141,7 @@ def test_payoff_delta_display_table_empty_and_populated() -> None:
             ]
         )
     )
-    assert populated.iloc[0]["Parameter"] == "Baseline Failure Rate"
+    assert populated.iloc[0]["Parameter"] == "Checkout failure rate"
     assert populated.iloc[0]["Delta rho"] == "+0.42"
     assert populated.iloc[0]["Sampled range"] == "0.100 to 0.300"
 
@@ -172,7 +170,7 @@ def test_frontier_display_table_handles_unobserved_switch() -> None:
     assert table.iloc[0]["Direction"] == "not observed"
 
 
-def test_comparison_frontier_table_and_runner_up_alias_match() -> None:
+def test_comparison_frontier_table_marks_thresholds_not_needed() -> None:
     rows = pd.DataFrame(
         [
             {
@@ -186,17 +184,6 @@ def test_comparison_frontier_table_and_runner_up_alias_match() -> None:
     )
     table = comparison_frontier_display_table(rows)
     assert table.iloc[0]["Comparison threshold"] == "not needed"
-    # The runner-up helper is documented as a legacy alias.
-    pd.testing.assert_frame_equal(table, runner_up_frontier_display_table(rows))
-
-
-def test_stability_frequency_table_empty_and_populated() -> None:
-    assert list(stability_frequency_table([], "selected_option").columns) == ["Option", "Runs"]
-    table = stability_frequency_table(
-        [{"selected_option": "stabilize_core", "count": 18}], "selected_option"
-    )
-    assert table.iloc[0]["Option"] == "Stabilize Core"
-    assert table.iloc[0]["Runs"] == 18
 
 
 def test_top_sensitivity_rows_prefers_driver_columns_when_present() -> None:
@@ -239,7 +226,7 @@ def test_sensitivity_summary_note_switches_on_available_columns() -> None:
         [{"option": "stabilize_core", "parameter": "baseline_failure_rate", "spearman_corr": 0.4}]
     )
     # Single material row triggers the "only ..." note in both views.
-    assert "Baseline Failure Rate" in (sensitivity_summary_note(driver, "stabilize_core", 0.1) or "")
-    assert "Baseline Failure Rate" in (
+    assert "Checkout failure rate" in (sensitivity_summary_note(driver, "stabilize_core", 0.1) or "")
+    assert "Checkout failure rate" in (
         sensitivity_summary_note(spearman, "stabilize_core", 0.1) or ""
     )

@@ -2,18 +2,22 @@
 
 from __future__ import annotations
 
+import copy
 import re
 from pathlib import Path
 from typing import cast
 
 import pandas as pd
+import pytest
 
 from simulator.output_utils import material_driver_rows
 from simulator.policy import PolicyFrontierRow
+from simulator.report_markdown import CaseStudyArtifacts
 from simulator.reporting import (
     _published_driver_analysis_rows,
     _stable_plotly_figure,
     build_case_study_artifacts,
+    build_decision_rules_markdown,
     build_payoff_delta_markdown,
     build_policy_frontier_markdown,
     build_recommendation_markdown,
@@ -27,10 +31,18 @@ from simulator.visualizations import create_ranked_payoff_profile
 CONFIG_PATH = "simulator/config.yaml"
 
 
-def test_write_case_study_artifacts_emits_traceable_outputs(tmp_path: Path) -> None:
+@pytest.fixture(scope="module")
+def artifacts() -> CaseStudyArtifacts:
+    """One small bundle for the rendering tests. Copy it before changing it."""
+
+    return build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
+
+
+def test_write_case_study_artifacts_emits_traceable_outputs(
+    tmp_path: Path, artifacts: CaseStudyArtifacts
+) -> None:
     """Artifact generation should write the expected JSON, CSV, and markdown files."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1200, seed=42)
     write_case_study_artifacts(artifacts, tmp_path)
 
     expected_files = {
@@ -65,15 +77,19 @@ def test_write_case_study_artifacts_emits_traceable_outputs(tmp_path: Path) -> N
         "robustness.md",
         "value_of_information.json",
         "value_of_information.md",
+        "decision_rules.json",
+        "decision_rules.md",
+        "assumption_switches.json",
+        "assumption_switches.md",
     }
 
     assert expected_files.issubset({path.name for path in tmp_path.iterdir()})
 
 
-def test_write_case_study_artifacts_keeps_decision_summary_html_stable(tmp_path: Path) -> None:
+def test_write_case_study_artifacts_keeps_decision_summary_html_stable(
+    tmp_path: Path, artifacts: CaseStudyArtifacts
+) -> None:
     """The Plotly HTML export should keep a fixed DOM id and stable repeated output."""
-
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1200, seed=42)
 
     write_case_study_artifacts(artifacts, tmp_path)
     first_html = (tmp_path / "decision_summary.html").read_text(encoding="utf-8")
@@ -104,15 +120,16 @@ def test_stable_plotly_figure_rounds_numeric_payloads() -> None:
     stable_figure = _stable_plotly_figure(create_ranked_payoff_profile(summary))
     traces = stable_figure.to_plotly_json()["data"]
 
-    assert traces[0]["x"] == [3.123457, 4.987654]
+    assert traces[0]["x"][:2] == [3.123457, 4.987654]
     assert traces[1]["x"] == [1.123457]
     assert traces[2]["x"] == [2.987654]
 
 
-def test_sensitivity_markdown_suppresses_noise_for_do_nothing() -> None:
+def test_sensitivity_markdown_suppresses_noise_for_do_nothing(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """The published sensitivity fragment should not pretend that noise is insight."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_sensitivity_markdown(artifacts)
     do_nothing_section = _section_for_option(markdown, "Do Nothing")
 
@@ -216,10 +233,11 @@ def test_published_driver_analysis_rows_match_the_report_contract() -> None:
     ]
 
 
-def test_payoff_delta_markdown_stays_descriptive_and_drops_fake_thresholds() -> None:
+def test_payoff_delta_markdown_stays_descriptive_and_drops_fake_thresholds(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """The payoff-diagnostic markdown should not pretend it is a policy threshold view."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_payoff_delta_markdown(artifacts)
 
     assert "This section is descriptive" in markdown
@@ -227,10 +245,11 @@ def test_payoff_delta_markdown_stays_descriptive_and_drops_fake_thresholds() -> 
     assert "0.289982" not in markdown
 
 
-def test_policy_frontier_markdown_reports_actual_switching_thresholds() -> None:
+def test_policy_frontier_markdown_reports_actual_switching_thresholds(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """The reporting layer should publish threshold changes that can flip selection."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_policy_frontier_markdown(artifacts)
 
     assert "full-option frontier" in markdown
@@ -239,25 +258,27 @@ def test_policy_frontier_markdown_reports_actual_switching_thresholds() -> None:
     assert "Switching option(s)" in markdown
 
 
-def test_policy_frontier_markdown_keeps_small_currency_thresholds_visible() -> None:
+def test_policy_frontier_markdown_keeps_small_currency_thresholds_visible(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """Small positive thresholds should not be rounded down to zero in the frontier output."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     row = cast(
         PolicyFrontierRow,
         {
-        "threshold_name": "ev_tolerance_eur",
-        "threshold_label": "EV tolerance",
-        "unit": "eur",
-        "current_value": 100.0,
-        "switching_value": 300.0,
-        "first_switching_option": "stabilize_core",
-        "switch_type": "exact_match",
-        "switch_direction": "more_permissive",
-        "all_options_considered": True,
-        "interpretation_note": "Example row.",
+            "threshold_name": "ev_tolerance_eur",
+            "threshold_label": "EV tolerance",
+            "unit": "eur",
+            "current_value": 100.0,
+            "switching_value": 300.0,
+            "first_switching_option": "stabilize_core",
+            "switch_type": "exact_match",
+            "switch_direction": "more_permissive",
+            "all_options_considered": True,
+            "interpretation_note": "Example row.",
         },
     )
+    artifacts = copy.deepcopy(artifacts)
     artifacts.policy_frontier["frontier_rows"][0] = row
     markdown = build_policy_frontier_markdown(artifacts)
 
@@ -265,10 +286,11 @@ def test_policy_frontier_markdown_keeps_small_currency_thresholds_visible() -> N
     assert "€0" not in markdown
 
 
-def test_recommendation_markdown_explains_guardrail_fallback_when_none_survive() -> None:
+def test_recommendation_markdown_explains_guardrail_fallback_when_none_survive(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """The recommendation copy should say when the policy falls back to expected value."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_recommendation_markdown(artifacts)
 
     assert "No option clears both guardrails" in markdown
@@ -276,25 +298,40 @@ def test_recommendation_markdown_explains_guardrail_fallback_when_none_survive()
     assert "Expected-value comparison" in markdown
 
 
-def test_stability_markdown_reports_frequency_tables() -> None:
+def test_stability_markdown_reports_frequency_tables(artifacts: CaseStudyArtifacts) -> None:
     """The stability fragment should summarize rerun frequency cleanly."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_stability_markdown(artifacts)
 
     assert "Recommendation frequency" in markdown
     assert "EV leader frequency" in markdown
 
 
-def test_value_of_information_markdown_reports_evpi_and_evppi() -> None:
+def test_value_of_information_markdown_reports_evpi_and_evppi(
+    artifacts: CaseStudyArtifacts,
+) -> None:
     """The value-of-information fragment should quantify EVPI and per-parameter EVPPI."""
 
-    artifacts = build_case_study_artifacts(CONFIG_PATH, n_worlds=1500, seed=42)
     markdown = build_value_of_information_markdown(artifacts)
 
     assert "EVPI" in markdown
     assert "Share of EVPI" in markdown
     assert "expected-value-optimal action" in markdown
+
+
+def test_decision_rules_markdown_lists_every_rule_and_its_switch(
+    artifacts: CaseStudyArtifacts,
+) -> None:
+    """The decision-rule fragment should show five rules on both bases."""
+
+    markdown = build_decision_rules_markdown(artifacts)
+
+    assert len(artifacts.decision_rules["rows"]) == 5
+    assert "Counting changes from today" in markdown
+    assert "Counting today's failure losses too" in markdown
+    for label in ("Highest expected value", "Lowest P95 regret", "Highest P05"):
+        assert f"| {label} |" in markdown
+    assert "Certainty equivalent (exponential utility)" in markdown
 
 
 def test_formula_appendix_covers_the_key_model_terms() -> None:

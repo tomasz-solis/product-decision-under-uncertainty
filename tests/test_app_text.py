@@ -34,6 +34,23 @@ def test_build_run_context_marks_exploratory_reruns() -> None:
     assert "Mid-range pressure" in str(context["note"])
 
 
+def test_build_run_context_names_changed_guardrails_and_inputs() -> None:
+    """Moving a limit makes a run exploratory even with the published scenario and seed."""
+
+    published: dict[str, int | str] = {
+        "scenario": "mid_range_pressure",
+        "scenario_label": "Mid-range pressure",
+        "seed": 42,
+        "n_worlds": 20000,
+        "guardrails": "floor EUR -300,000",
+        "inputs": "the built-in config",
+    }
+    context = build_run_context({**published, "guardrails": "floor EUR -400,000"}, published)
+    assert context["matches_published"] is False
+    assert "also changes the guardrails" in str(context["note"])
+    assert build_run_context(published, published)["matches_published"] is True
+
+
 def test_app_source_uses_selected_run_language() -> None:
     """The app should separate the published case from interactive reruns."""
 
@@ -49,7 +66,8 @@ def test_app_source_uses_selected_run_language() -> None:
     assert "Freshness status" in source
     assert "full-option switch frontier" in source
     assert "st.warning" in source
-    assert '<h1 class="app-hero__title">Product Decision Under Uncertainty</h1>' in source
+    assert "<h1 class='lab-call__headline'>" in source
+    assert "What would change the call" in source
     assert "use_container_width" not in source
 
 

@@ -4,7 +4,13 @@ from __future__ import annotations
 
 import pandas as pd
 
-from simulator.presentation import driver_analysis_interpretation_note
+from simulator.presentation import (
+    assumption_switch_display_table,
+    call_statement,
+    change_the_call_rows,
+    driver_analysis_interpretation_note,
+    exposure_note,
+)
 
 
 def test_driver_analysis_interpretation_note_reads_like_plain_english() -> None:
@@ -27,9 +33,10 @@ def test_driver_analysis_interpretation_note_reads_like_plain_english() -> None:
 
     result = driver_analysis_interpretation_note(frame, "stabilize_core", top_n=2)
 
-    assert "Baseline Failure Rate (higher tends to help)" in result
-    assert "Stabilize Core Launch Delay Months (lower tends to help)" in result
-    assert "updated evidence" in result
+    assert "Checkout failure rate (higher tends to help)" in result
+    assert "Stabilize Core launch delay (lower tends to help)" in result
+    assert "Stabilize Core's payoff" in result
+    assert "does not show what would change the pick" in result
 
 
 def test_driver_analysis_interpretation_note_handles_empty_option() -> None:
@@ -70,5 +77,105 @@ def test_driver_analysis_interpretation_note_uses_material_filter_when_available
         threshold=0.10,
     )
 
-    assert "Cost Per Failure Eur (higher tends to help)" in result
-    assert "Baseline Failure Rate" not in result
+    assert "Cost per failure (higher tends to help)" in result
+    assert "Checkout failure rate" not in result
+
+
+def test_call_statement_marks_the_missed_guardrail_on_a_fallback() -> None:
+    """A fallback pick names the guardrail it misses and marks the gap."""
+
+    before, marked, after = call_statement("guardrails_relaxed_highest_ev", -61_000.0, 136_000.0)
+    assert "misses the floor by" in before
+    assert marked == "€61k"
+    assert after == "."
+
+    _, marked_both, after_both = call_statement(
+        "guardrails_relaxed_highest_ev", -61_000.0, -5_000.0
+    )
+    assert marked_both == "€61k"
+    assert "regret cap by €5k" in after_both
+
+
+def test_call_statement_marks_the_tightest_margin_when_the_pick_passes() -> None:
+    """A passing pick marks its smallest slack, on the guardrail it belongs to."""
+
+    before, marked, after = call_statement("passes", 200_000.0, 14_000.0)
+    assert before.startswith("It clears both guardrails")
+    assert marked == "€14k"
+    assert after == " on the regret cap."
+
+
+def _switch(parameter: str, direction: str, option: str, reason: str, value: float) -> dict:
+    return {
+        "parameter": parameter,
+        "typical_value": 0.30,
+        "switch_value": value,
+        "direction": direction,
+        "switch_option": option,
+        "switch_reason_type": reason,
+        "share_of_range": 0.1,
+    }
+
+
+def test_change_the_call_rows_list_assumptions_then_limits() -> None:
+    """Assumptions come first, one per input and direction, each with its reason."""
+
+    frontier = [
+        {
+            "threshold_label": "Downside floor",
+            "current_value": -300_000.0,
+            "switching_value": None,
+            "first_switching_option": None,
+        },
+        {
+            "threshold_label": "Regret cap",
+            "current_value": 750_000.0,
+            "switching_value": 1_417_000.0,
+            "first_switching_option": "do_nothing",
+        },
+    ]
+    clears = "only_option_passing_guardrails"
+    fallback = "guardrails_relaxed_highest_ev"
+    switches = [
+        _switch("extension_uptake", "higher", "feature_extension", clears, 0.325),
+        _switch("stabilize_failure_reduction", "lower", "feature_extension", fallback, 0.525),
+        _switch("stabilize_failure_reduction", "lower", "do_nothing", clears, 0.45),
+    ]
+    rows = change_the_call_rows(frontier, switches)  # type: ignore[arg-type]
+
+    assert [row["setting"] for row in rows] == [
+        "Extension uptake",
+        "Failures Stabilize Core removes",
+        "Regret cap",
+        "Downside floor",
+    ]
+    # Rounding goes away from the typical value, so the printed number still flips the pick.
+    assert rows[0]["to"] == "33% or more"
+    assert rows[1]["to"] == "52% or less"
+    assert "only option that clears both guardrails" in rows[0]["why"]
+    assert "highest expected value" in rows[1]["why"]
+    assert rows[2]["to"] == "€1,417k"
+    assert rows[3]["becomes"] == "No change"
+    assert len(assumption_switch_display_table(switches)) == 3  # type: ignore[arg-type]
+
+
+def test_exposure_note_only_claims_what_the_numbers_show() -> None:
+    """The note flips with the numbers and stays silent when Do Nothing is the pick."""
+
+    comparison = {
+        "policy_selected_option": "stabilize_core",
+        "total_exposure_p05_eur": {"stabilize_core": -4.4e6, "do_nothing": -5.6e6},
+        "rows": [
+            {"rule": "highest_bad_case", "against_today": {"selected_option": "do_nothing"}}
+        ],
+    }
+    better = exposure_note(comparison)  # type: ignore[arg-type]
+    assert better is not None
+    assert "Stabilize Core has the better bad case: -€4.4M against -€5.6M" in better
+
+    comparison["total_exposure_p05_eur"] = {"stabilize_core": -6.0e6, "do_nothing": -5.6e6}
+    worse = exposure_note(comparison)  # type: ignore[arg-type]
+    assert worse is not None and "Do Nothing still has the better bad case" in worse
+
+    comparison["policy_selected_option"] = "do_nothing"
+    assert exposure_note(comparison) is None  # type: ignore[arg-type]

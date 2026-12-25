@@ -14,7 +14,9 @@ from typing import Any
 
 import pandas as pd
 
+from simulator.assumption_switches import AssumptionSwitchRow
 from simulator.config import AnalysisConfig
+from simulator.decision_rules import DecisionRuleComparison
 from simulator.output_utils import (
     format_eur_markdown,
     format_number,
@@ -30,6 +32,11 @@ from simulator.policy import (
     PayoffDeltaDiagnostic,
     PolicyFrontierResult,
     RecommendationResult,
+)
+from simulator.presentation import (
+    assumption_switch_display_table,
+    decision_rule_display_table,
+    exposure_note,
 )
 from simulator.serialization import markdown_table
 
@@ -59,13 +66,17 @@ class CaseStudyArtifacts:
     scenario_metadata: dict[str, dict[str, str]]
     analysis: AnalysisConfig
     value_of_information: dict[str, Any]
+    decision_rules: DecisionRuleComparison
+    assumption_switches: list[AssumptionSwitchRow]
 
 
 def build_recommendation_markdown(artifacts: CaseStudyArtifacts) -> str:
     """Render the recommendation block from the current policy result."""
 
     return "\n".join(
-        recommendation_lines(artifacts.recommendation, artifacts.summary, artifacts.metadata)
+        recommendation_lines(
+            artifacts.recommendation, artifacts.summary, artifacts.metadata, "Published run"
+        )
     )
 
 
@@ -73,6 +84,7 @@ def recommendation_lines(
     recommendation: RecommendationResult,
     summary: pd.DataFrame,
     metadata: Mapping[str, Any],
+    run_label: str = "Run settings",
 ) -> list[str]:
     """Return stable recommendation bullets for docs and the app."""
 
@@ -106,7 +118,7 @@ def recommendation_lines(
     if mean_value_line:
         lines.append(f"- Expected-value comparison: {mean_value_line}")
     lines.append(
-        f"- Published run: `{metadata['n_worlds']:,}` worlds, seed `{metadata['seed']}`, "
+        f"- {run_label}: `{metadata['n_worlds']:,}` worlds, seed `{metadata['seed']}`, "
         f"annual volume `{metadata['annual_volume']:,}`, horizon "
         f"`{metadata['time_horizon_years']}` years, discount rate "
         f"`{metadata['discount_rate_annual']:.0%}`, declared model version "
@@ -146,7 +158,7 @@ def build_policy_eligibility_markdown(artifacts: CaseStudyArtifacts) -> str:
     export["Expected Value"] = export["mean_value_eur"].map(format_eur_markdown)
     export["P05"] = export["p05_value_eur"].map(format_eur_markdown)
     export["Downside Slack"] = export["downside_slack_eur"].map(format_eur_markdown)
-    export["Mean Regret"] = export["mean_regret_eur"].map(format_eur_markdown)
+    export["P95 Regret"] = export["p95_regret_eur"].map(format_eur_markdown)
     export["Regret Slack"] = export["regret_slack_eur"].map(format_eur_markdown)
     export["Eligible"] = export["eligible"].map(lambda value: "yes" if bool(value) else "no")
     export["Failure Reason"] = export["failure_reason"].map(_failure_reason_label)
@@ -161,7 +173,7 @@ def build_policy_eligibility_markdown(artifacts: CaseStudyArtifacts) -> str:
                     "Expected Value",
                     "P05",
                     "Downside Slack",
-                    "Mean Regret",
+                    "P95 Regret",
                     "Regret Slack",
                     "Eligible",
                     "Failure Reason",
@@ -186,7 +198,7 @@ def build_scenarios_markdown(
     export["Option"] = export["option"].map(labeled_option)
     export["Expected Value"] = export["mean_value_eur"].map(format_eur_markdown)
     export["P05"] = export["p05_value_eur"].map(format_eur_markdown)
-    export["Mean Regret"] = export["mean_regret_eur"].map(format_eur_markdown)
+    export["P95 Regret"] = export["p95_regret_eur"].map(format_eur_markdown)
     export["Eligible"] = export["eligible"].map(lambda value: "yes" if bool(value) else "no")
 
     lines = ["Scenario descriptions:"]
@@ -204,7 +216,7 @@ def build_scenarios_markdown(
                     "Option",
                     "Expected Value",
                     "P05",
-                    "Mean Regret",
+                    "P95 Regret",
                     "Eligible",
                 ]
             ]
@@ -538,6 +550,46 @@ def build_value_of_information_markdown(artifacts: CaseStudyArtifacts) -> str:
             table[["Parameter", "Unit", "EVPPI", "Share of EVPI", "What it measures"]]
         )
     )
+    return "\n".join(lines)
+
+
+def build_decision_rules_markdown(artifacts: CaseStudyArtifacts) -> str:
+    """Render the decision-rule comparison: does the pick depend on the rule?"""
+
+    comparison = artifacts.decision_rules
+    policy_label = labeled_option(comparison["policy_selected_option"])
+    lines = [
+        f"- The same sampled worlds, scored under five rules. The policy picks **{policy_label}**.",
+        (
+            "- Each rule is scored twice. Payoffs count changes from today, so they leave out "
+            "the money the checkout already loses to failures. The last column counts it."
+        ),
+        (
+            "- The last two rules need a risk attitude the model has no evidence for. "
+            "They report the setting at which the pick changes, not a pick at an assumed setting."
+        ),
+        *([f"- {note}"] if (note := exposure_note(comparison)) else []),
+        "",
+        markdown_table(decision_rule_display_table(comparison, format_eur_markdown)),
+    ]
+    return "\n".join(lines)
+
+
+def build_assumption_switches_markdown(artifacts: CaseStudyArtifacts) -> str:
+    """Render the input values at which the recommendation changes."""
+
+    lines = [
+        "- Policy-defining: each row reruns the policy with one input held at one value.",
+        "- The question is what the pick would be if we learned that input for certain.",
+        (
+            "- Learning an input also removes its uncertainty, so an option can start to clear "
+            "the guardrails without the highest expected value. The last column says which it was."
+        ),
+        "",
+        markdown_table(assumption_switch_display_table(artifacts.assumption_switches))
+        if artifacts.assumption_switches
+        else "No single input changes the pick anywhere in its range.",
+    ]
     return "\n".join(lines)
 
 

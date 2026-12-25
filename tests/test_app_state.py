@@ -46,7 +46,6 @@ def test_app_outputs_is_pickle_serializable() -> None:
         results=pd.DataFrame({"option": ["stabilize_core"], "value": [1.0]}),
         summary=pd.DataFrame({"option": ["stabilize_core"], "mean_value_eur": [1.0]}),
         diagnostics=pd.DataFrame({"option": ["stabilize_core"], "mean_regret_eur": [0.1]}),
-        sensitivity=pd.DataFrame({"option": ["stabilize_core"], "parameter": ["cost"]}),
         driver_analysis=pd.DataFrame({"option": ["stabilize_core"], "parameter": ["cost"]}),
         scenario_results=pd.DataFrame({"scenario": ["mid_range_pressure"]}),
         recommendation=_recommendation_fixture(),
@@ -72,6 +71,12 @@ def test_app_outputs_is_pickle_serializable() -> None:
             "runner_up_comparison_rows": [],
         },
         policy_frontier_grid=pd.DataFrame({"threshold_name": ["minimum_p05_value_eur"]}),
+        decision_rules={
+            "tail_probability": 0.05,
+            "policy_selected_option": "stabilize_core",
+            "total_exposure_p05_eur": {"stabilize_core": -4_400_000.0},
+            "rows": [],
+        },
     )
 
     restored = pickle.loads(pickle.dumps(payload))

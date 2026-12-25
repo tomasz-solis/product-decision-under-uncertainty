@@ -39,14 +39,16 @@ The equations are in [simulator/formulas.md](simulator/formulas.md).
 
 The policy is set in [simulator/config.yaml](simulator/config.yaml):
 
-1. Keep options that clear the downside floor and the mean-regret cap.
+1. Keep options that clear the downside floor and the P95-regret cap.
 2. Among those, pick the highest expected value.
 3. If the EV gap is inside a set tolerance band, prefer the lower-regret option.
+4. If no option clears both limits, fall back to the highest expected value and say so. The published run takes this branch.
 
-The artifacts answer two separate questions:
+The artifacts answer three separate questions:
 
-- A descriptive payoff diagnostic: selected option vs the main comparison option.
+- Assumption switches: which input value, if learned, changes the pick.
 - A full-option policy frontier: which threshold change flips the recommendation first.
+- A descriptive payoff diagnostic: selected option vs the main comparison option.
 
 ## 6. Keep descriptive results labelled
 
@@ -54,7 +56,7 @@ Sensitivity and payoff-delta views are descriptive, not causal.
 
 - Sensitivity is rank association inside the sampled joint distribution.
 - Payoff-delta rows show which parameters move with the gap between the selected and comparison options.
-- Policy frontier rows rerun the full policy across all options and record the first threshold change that flips the selection. These define policy.
+- Assumption switches and policy frontier rows apply the full policy across all options and record what flips the selection. These define policy.
 
 ## 7. Generate artifacts
 

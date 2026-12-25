@@ -87,6 +87,8 @@ def test_published_json_and_fragments_match_fresh_generation(generated_artifact_
         "robustness.json",
         "metadata.json",
         "value_of_information.json",
+        "decision_rules.json",
+        "assumption_switches.json",
     }
     expected_text_files = {
         "parameter_registry.csv",
@@ -102,6 +104,8 @@ def test_published_json_and_fragments_match_fresh_generation(generated_artifact_
         "sensitivity_table.md",
         "robustness.md",
         "value_of_information.md",
+        "decision_rules.md",
+        "assumption_switches.md",
     }
 
     for filename in expected_json_files:

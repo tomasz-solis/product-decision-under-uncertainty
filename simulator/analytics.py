@@ -18,7 +18,7 @@ _HAS_LOGGED_SINGULAR_WARNING = False
 
 DEFAULT_STABILITY_SEEDS = (11, 17, 23, 31, 42, 57)
 DEFAULT_STABILITY_WORLD_COUNTS = (5000, 10000, 20000, 40000)
-DEFAULT_DRIVER_BOOTSTRAP_SAMPLES = 40
+DEFAULT_DRIVER_BOOTSTRAP_SAMPLES = 200
 DEFAULT_DRIVER_CONFIDENCE_LEVEL = 0.95
 DEFAULT_EVPPI_BINS = 10
 
@@ -146,27 +146,28 @@ def driver_analysis(
             ]
         )
 
+    analysis_frame = df[params + OPTION_COLUMNS].dropna()
+    if analysis_frame.empty:
+        raise ValueError("Driver analysis needs at least one complete simulated world.")
+    ranks = _ResampledRanks(analysis_frame)
     rng = np.random.default_rng(random_seed)
+    n_worlds = len(analysis_frame)
+    draws = [
+        ranks.correlation(np.bincount(rng.integers(0, n_worlds, size=n_worlds), minlength=n_worlds))
+        for _ in range(bootstrap_samples)
+    ]
+    full_sample = ranks.correlation(np.ones(n_worlds, dtype=np.int64))
+
     rows: list[dict[str, object]] = []
-    for option in OPTION_COLUMNS:
-        analysis_frame = df[params + [option]].dropna().reset_index(drop=True)
-        if analysis_frame.empty:
-            continue
-        point_estimates = _partial_rank_correlations(
-            analysis_frame[params],
-            pd.Series(analysis_frame[option], name=option),
-        )
-        bootstrap_estimates = _bootstrap_partial_rank_correlations(
-            analysis_frame,
-            feature_columns=params,
-            target_column=option,
-            bootstrap_samples=bootstrap_samples,
-            rng=rng,
-        )
+    for option_index, option in enumerate(OPTION_COLUMNS, start=len(params)):
+        columns = [*range(len(params)), option_index]
+        block = np.ix_(columns, columns)
+        point_estimates = _partial_correlations(full_sample[block], params)
+        draw_estimates = [_partial_correlations(draw[block], params) for draw in draws]
         for parameter in params:
-            estimate = float(point_estimates.get(parameter, 0.0))
+            estimate = point_estimates[parameter]
             ci_low, ci_high = _bootstrap_interval(
-                bootstrap_estimates.get(parameter, []),
+                [draw[parameter] for draw in draw_estimates],
                 confidence_level=confidence_level,
                 fallback=estimate,
             )
@@ -540,79 +541,74 @@ def _evppi_for_parameter(
     return max(0.0, expected_best - baseline_value)
 
 
-def _partial_rank_correlations(
-    features: pd.DataFrame,
-    target: pd.Series,
-) -> dict[str, float]:
+class _ResampledRanks:
+    """Rank correlations of bootstrap resamples, without re-sorting each resample.
+
+    A resample is described by how often each world was drawn. Average ranks, ties
+    included, then follow from the running total of those counts in value order, so
+    the result equals ranking the resampled rows directly.
+    """
+
+    def __init__(self, frame: pd.DataFrame) -> None:
+        self._groups = [
+            np.unique(frame[column].to_numpy(dtype=float), return_inverse=True)[1]
+            for column in frame.columns
+        ]
+
+    def correlation(self, counts: np.ndarray) -> np.ndarray:
+        """Return the rank correlation matrix when world ``i`` is drawn ``counts[i]`` times."""
+
+        ranks = np.empty((len(counts), len(self._groups)), dtype=float)
+        for column, group in enumerate(self._groups):
+            group_counts = np.bincount(group, weights=counts)
+            group_ranks = np.cumsum(group_counts) - (group_counts - 1.0) / 2.0
+            ranks[:, column] = group_ranks[group]
+        # Average ranks always have this mean, so a constant column centres to exactly zero.
+        ranks -= (counts.sum() + 1.0) / 2.0
+        covariance = (ranks * counts[:, None]).T @ ranks
+        scale = np.sqrt(np.diag(covariance))
+        # A constant column has no rank variation; its correlations are reported as zero.
+        scale[scale == 0.0] = np.inf
+        return np.asarray(covariance / np.outer(scale, scale), dtype=float)
+
+
+def _partial_rank_correlations(features: pd.DataFrame, target: pd.Series) -> dict[str, float]:
     """Return partial-rank correlations for each feature against one target."""
 
     combined = pd.concat([features.reset_index(drop=True), target.reset_index(drop=True)], axis=1)
     combined = combined.dropna()
+    names = [str(column) for column in features.columns]
     if combined.empty:
-        return {column: 0.0 for column in features.columns}
+        return dict.fromkeys(names, 0.0)
+    correlation = _ResampledRanks(combined).correlation(np.ones(len(combined), dtype=np.int64))
+    return _partial_correlations(correlation, names)
 
-    ranked = combined.rank(method="average")
-    direct_correlation = ranked.corr(method="pearson").fillna(0.0).iloc[:-1, -1]
-    perfect_driver_mask = direct_correlation.abs() >= (1.0 - 1e-12)
-    if perfect_driver_mask.any():
+
+def _partial_correlations(correlation: np.ndarray, names: list[str]) -> dict[str, float]:
+    """Return each feature's partial correlation with the target in the last row."""
+
+    direct = correlation[:-1, -1]
+    is_perfect = np.abs(direct) >= 1.0 - 1e-12
+    if is_perfect.any():
         return {
-            str(feature_name): (
-                float(np.sign(direct_correlation.loc[feature_name]))
-                if bool(perfect_driver_mask.loc[feature_name])
-                else 0.0
-            )
-            for feature_name in features.columns
+            name: float(np.sign(value)) if perfect else 0.0
+            for name, value, perfect in zip(names, direct, is_perfect, strict=True)
         }
 
-    corr_matrix = ranked.corr(method="pearson").fillna(0.0).to_numpy(dtype=float)
-    condition_number = float(np.linalg.cond(corr_matrix))
+    condition_number = float(np.linalg.cond(correlation))
     if not np.isfinite(condition_number) or condition_number > 1e10:
         _log_singular_partial_corr_warning(condition_number)
 
-    precision = np.linalg.pinv(corr_matrix)
-    target_index = len(corr_matrix) - 1
-
+    precision = np.linalg.pinv(correlation)
     rows: dict[str, float] = {}
-    for feature_index, feature_name in enumerate(features.columns):
-        denominator = precision[feature_index, feature_index] * precision[target_index, target_index]
-        if denominator <= 0.0:
-            rows[str(feature_name)] = 0.0
+    for index, name in enumerate(names):
+        denominator = precision[index, index] * precision[-1, -1]
+        # A constant input has a zero diagonal; without this check it divides rounding noise.
+        if correlation[index, index] == 0.0 or denominator <= 0.0:
+            rows[name] = 0.0
             continue
-        rows[str(feature_name)] = float(
-            np.clip(
-                -precision[feature_index, target_index] / np.sqrt(denominator),
-                -1.0,
-                1.0,
-            )
-        )
+        rows[name] = float(np.clip(-precision[index, -1] / np.sqrt(denominator), -1.0, 1.0))
     return rows
-
-
-def _bootstrap_partial_rank_correlations(
-    analysis_frame: pd.DataFrame,
-    *,
-    feature_columns: list[str],
-    target_column: str,
-    bootstrap_samples: int,
-    rng: np.random.Generator,
-) -> dict[str, list[float]]:
-    """Return bootstrap draws for the partial-rank driver estimates."""
-
-    if bootstrap_samples < 1 or analysis_frame.empty:
-        return {column: [] for column in feature_columns}
-
-    draws: dict[str, list[float]] = {column: [] for column in feature_columns}
-    n_rows = len(analysis_frame)
-    for _ in range(bootstrap_samples):
-        sample_indices = rng.integers(0, n_rows, size=n_rows)
-        sampled = analysis_frame.iloc[sample_indices].reset_index(drop=True)
-        estimates = _partial_rank_correlations(
-            sampled[feature_columns],
-            pd.Series(sampled[target_column], name=target_column),
-        )
-        for column in feature_columns:
-            draws[column].append(float(estimates.get(column, 0.0)))
-    return draws
 
 
 def _bootstrap_interval(

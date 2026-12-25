@@ -37,7 +37,7 @@ SIMULATION_KEYS = {
 DECISION_POLICY_KEYS = {
     "name",
     "minimum_p05_value_eur",
-    "maximum_mean_regret_eur",
+    "maximum_p95_regret_eur",
     "ev_tolerance_eur",
 }
 ANALYSIS_KEYS = {
@@ -146,7 +146,7 @@ class DecisionPolicyConfig:
 
     name: str
     minimum_p05_value_eur: float
-    maximum_mean_regret_eur: float
+    maximum_p95_regret_eur: float
     ev_tolerance_eur: float
 
 
@@ -192,12 +192,6 @@ def get_declared_model_version(cfg: dict[str, Any]) -> str:
     if "model_version" in project:
         return str(project["model_version"])
     return "unversioned"
-
-
-def get_model_version(cfg: dict[str, Any]) -> str:
-    """Return the declared model version string for backward compatibility."""
-
-    return get_declared_model_version(cfg)
 
 
 def get_simulation_settings(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -252,9 +246,9 @@ def get_decision_policy(cfg: dict[str, Any]) -> DecisionPolicyConfig:
             policy.get("minimum_p05_value_eur", -300000.0),
             "decision_policy.minimum_p05_value_eur",
         ),
-        maximum_mean_regret_eur=_require_finite_float(
-            policy.get("maximum_mean_regret_eur", 450000.0),
-            "decision_policy.maximum_mean_regret_eur",
+        maximum_p95_regret_eur=_require_finite_float(
+            policy.get("maximum_p95_regret_eur", 750000.0),
+            "decision_policy.maximum_p95_regret_eur",
         ),
         ev_tolerance_eur=_require_finite_float(
             policy.get("ev_tolerance_eur", 100000.0),
@@ -264,8 +258,8 @@ def get_decision_policy(cfg: dict[str, Any]) -> DecisionPolicyConfig:
     if parsed.name not in SUPPORTED_POLICY_NAMES:
         supported = ", ".join(sorted(SUPPORTED_POLICY_NAMES))
         raise ValueError(f"'decision_policy.name' must be one of: {supported}.")
-    if parsed.maximum_mean_regret_eur < 0.0:
-        raise ValueError("'decision_policy.maximum_mean_regret_eur' must be non-negative.")
+    if parsed.maximum_p95_regret_eur < 0.0:
+        raise ValueError("'decision_policy.maximum_p95_regret_eur' must be non-negative.")
     if parsed.ev_tolerance_eur < 0.0:
         raise ValueError("'decision_policy.ev_tolerance_eur' must be non-negative.")
     return parsed
@@ -355,13 +349,6 @@ def get_scenario_metadata(cfg: dict[str, Any]) -> dict[str, dict[str, str]]:
             "description": str(entry.get("description", "")),
         }
     return metadata
-
-
-def get_scenario_descriptions(cfg: dict[str, Any]) -> dict[str, str]:
-    """Return scenario descriptions for reporting and the app."""
-
-    metadata = get_scenario_metadata(cfg)
-    return {name: details["description"] for name, details in metadata.items()}
 
 
 def apply_scenario(cfg: dict[str, Any], scenario_name: str) -> dict[str, Any]:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import TypedDict
 
@@ -33,6 +34,10 @@ RUNNER_UP_FRONTIER_STATUS_LABELS = {
     "switch_observed": "runner-up threshold reached",
 }
 
+# The regret guardrail reads tail regret. Mean regret equals E[best option] minus the
+# option's EV, so a cap on it is an EV floor and adds nothing to the EV ranking.
+REGRET_GUARDRAIL_COLUMN = "p95_regret_eur"
+
 
 @dataclass(frozen=True)
 class RecommendationResult:
@@ -59,18 +64,6 @@ class RecommendationResult:
     policy_runner_up_regret_slack_eur: float | None
     best_excluded_downside_slack_eur: float | None
     best_excluded_regret_slack_eur: float | None
-
-    @property
-    def runner_up(self) -> str | None:
-        """Return the legacy overall runner-up alias for backward compatibility."""
-
-        return self.best_excluded_option
-
-    @property
-    def runner_up_failure_reason(self) -> str | None:
-        """Return the legacy runner-up failure alias for backward compatibility."""
-
-        return self.best_excluded_failure_reason
 
     @property
     def comparison_option(self) -> str | None:
@@ -204,13 +197,13 @@ def build_policy_eligibility_table(
         how="left",
     ).copy()
     scored["downside_slack_eur"] = scored["p05_value_eur"] - policy.minimum_p05_value_eur
-    scored["regret_slack_eur"] = policy.maximum_mean_regret_eur - scored["mean_regret_eur"]
+    scored["regret_slack_eur"] = policy.maximum_p95_regret_eur - scored[REGRET_GUARDRAIL_COLUMN]
     scored["passes_downside_floor"] = scored["downside_slack_eur"] >= 0.0
     scored["passes_regret_cap"] = scored["regret_slack_eur"] >= 0.0
     scored["eligible"] = scored["passes_downside_floor"] & scored["passes_regret_cap"]
     scored["failure_reason"] = scored.apply(_failure_reason, axis=1)
     return scored.sort_values(
-        ["mean_value_eur", "mean_regret_eur"], ascending=[False, True]
+        ["mean_value_eur", REGRET_GUARDRAIL_COLUMN], ascending=[False, True]
     ).reset_index(drop=True)
 
 
@@ -226,7 +219,7 @@ def select_recommendation(
     scored_indexed = scored.set_index("option")
 
     if eligible.empty:
-        ranked = scored.sort_values(["mean_value_eur", "mean_regret_eur"], ascending=[False, True])
+        ranked = scored.sort_values(["mean_value_eur", REGRET_GUARDRAIL_COLUMN], ascending=[False, True])
         selected = ranked.iloc[0]
         policy_runner_up = None
         best_excluded_option = _remaining_best_row(scored, str(selected["option"]))
@@ -240,14 +233,14 @@ def select_recommendation(
         selected_reason_type = "only_option_passing_guardrails"
     else:
         eligible = eligible.sort_values(
-            ["mean_value_eur", "mean_regret_eur"], ascending=[False, True]
+            ["mean_value_eur", REGRET_GUARDRAIL_COLUMN], ascending=[False, True]
         )
         ev_leader = eligible.iloc[0]
         tolerance_band = eligible.loc[
             eligible["mean_value_eur"] >= ev_leader["mean_value_eur"] - policy.ev_tolerance_eur
         ].copy()
         policy_sorted = tolerance_band.sort_values(
-            ["mean_regret_eur", "mean_value_eur"],
+            [REGRET_GUARDRAIL_COLUMN, "mean_value_eur"],
             ascending=[True, False],
         )
         selected = policy_sorted.iloc[0]
@@ -319,6 +312,40 @@ def select_recommendation(
         result.binding_constraint,
     )
     return result
+
+
+def pick_option(
+    expected_value: Sequence[float],
+    p05_value: Sequence[float],
+    p95_regret: Sequence[float],
+    policy: DecisionPolicyConfig,
+) -> tuple[int, str]:
+    """Return ``(option index, selected reason type)`` for one set of option figures.
+
+    The same rule as ``select_recommendation`` without the explanation tables, for sweeps
+    that evaluate hundreds of runs. A test holds the two to the same answer.
+    """
+
+    options = range(len(expected_value))
+    eligible = [
+        index
+        for index in options
+        if p05_value[index] >= policy.minimum_p05_value_eur
+        and p95_regret[index] <= policy.maximum_p95_regret_eur
+    ]
+    pool = eligible or list(options)
+    leader = min(pool, key=lambda index: (-expected_value[index], p95_regret[index]))
+    if not eligible:
+        return leader, "guardrails_relaxed_highest_ev"
+    if len(eligible) == 1:
+        return leader, "only_option_passing_guardrails"
+    band = [
+        index
+        for index in eligible
+        if expected_value[index] >= expected_value[leader] - policy.ev_tolerance_eur
+    ]
+    selected = min(band, key=lambda index: (p95_regret[index], -expected_value[index]))
+    return selected, "highest_ev_eligible" if selected == leader else "ev_tolerance_override"
 
 
 def payoff_delta_diagnostic(
@@ -422,7 +449,7 @@ def policy_frontier_analysis(
             diagnostics,
             policy,
             recommendation,
-            threshold_name="maximum_mean_regret_eur",
+            threshold_name="maximum_p95_regret_eur",
             threshold_label="Regret cap",
         ),
         policy_frontier_first_switch(
@@ -544,16 +571,6 @@ def policy_frontier_grid(
     return pd.DataFrame(rows).sort_values(["threshold_name", "tested_value"]).reset_index(drop=True)
 
 
-def decision_boundary_analysis(
-    results: pd.DataFrame,
-    recommendation: RecommendationResult,
-    analysis: AnalysisConfig,
-) -> PayoffDeltaDiagnostic:
-    """Return the renamed payoff-delta diagnostic for backward compatibility."""
-
-    return payoff_delta_diagnostic(results, recommendation, analysis)
-
-
 def _nearest_switch_observation(
     summary: pd.DataFrame,
     diagnostics: pd.DataFrame,
@@ -631,8 +648,8 @@ def _boundary_candidates(
         values = summary["p05_value_eur"].astype(float).tolist()
         return sorted({float(value) for value in values})
 
-    if threshold_name == "maximum_mean_regret_eur":
-        values = diagnostics["mean_regret_eur"].astype(float).tolist()
+    if threshold_name == "maximum_p95_regret_eur":
+        values = diagnostics[REGRET_GUARDRAIL_COLUMN].astype(float).tolist()
         return sorted({max(0.0, float(value)) for value in values})
 
     scored = build_policy_eligibility_table(summary, diagnostics, policy)
@@ -640,7 +657,7 @@ def _boundary_candidates(
     if len(eligible) <= 1:
         return []
     ev_leader = eligible.sort_values(
-        ["mean_value_eur", "mean_regret_eur"],
+        ["mean_value_eur", REGRET_GUARDRAIL_COLUMN],
         ascending=[False, True],
     ).iloc[0]
     values = [
@@ -658,7 +675,7 @@ def _boundary_neighbors(threshold_name: str, boundary_value: float) -> list[floa
         float(np.nextafter(boundary_value, -np.inf)),
         float(np.nextafter(boundary_value, np.inf)),
     ]
-    if threshold_name in {"maximum_mean_regret_eur", "ev_tolerance_eur"}:
+    if threshold_name in {"maximum_p95_regret_eur", "ev_tolerance_eur"}:
         neighbors = [value for value in neighbors if value >= 0.0]
     return [value for value in neighbors if np.isfinite(value)]
 
@@ -802,25 +819,25 @@ def _regret_frontier_row(
         comparison_label = _comparison_label(recommendation)
         note = f"{comparison_label} already passes the regret cap."
         return _runner_up_frontier_row(
-            "maximum_mean_regret_eur",
+            "maximum_p95_regret_eur",
             "Regret cap",
             "eur",
-            policy.maximum_mean_regret_eur,
+            policy.maximum_p95_regret_eur,
             None,
             "already_non_binding",
             note,
         )
 
-    switching_value = float(runner_up["mean_regret_eur"])
+    switching_value = float(runner_up[REGRET_GUARDRAIL_COLUMN])
     note = (
         f"{_comparison_label(recommendation)} becomes eligible on regret once the cap "
         f"rises to {switching_value:,.2f} EUR."
     )
     return _runner_up_frontier_row(
-        "maximum_mean_regret_eur",
+        "maximum_p95_regret_eur",
         "Regret cap",
         "eur",
-        policy.maximum_mean_regret_eur,
+        policy.maximum_p95_regret_eur,
         switching_value,
         "switch_observed",
         note,
@@ -837,8 +854,8 @@ def _tolerance_frontier_row(
 
     selected_ev = float(selected["mean_value_eur"])
     runner_ev = float(runner_up["mean_value_eur"])
-    selected_regret = float(selected["mean_regret_eur"])
-    runner_regret = float(runner_up["mean_regret_eur"])
+    selected_regret = float(selected[REGRET_GUARDRAIL_COLUMN])
+    runner_regret = float(runner_up[REGRET_GUARDRAIL_COLUMN])
 
     if not bool(selected["eligible"]) or not bool(runner_up["eligible"]):
         note = (
@@ -973,7 +990,7 @@ def _grid_values(frontier_row: PolicyFrontierRow) -> list[float]:
     switching_value = frontier_row["switching_value"]
     if threshold_name == "minimum_p05_value_eur":
         return _downside_floor_grid(current, switching_value)
-    if threshold_name == "maximum_mean_regret_eur":
+    if threshold_name == "maximum_p95_regret_eur":
         return _regret_cap_grid(current, switching_value)
     if threshold_name == "ev_tolerance_eur":
         return _ev_tolerance_grid(current, switching_value)
@@ -1070,20 +1087,20 @@ def _policy_with_value(
         return DecisionPolicyConfig(
             name=policy.name,
             minimum_p05_value_eur=float(tested_value),
-            maximum_mean_regret_eur=policy.maximum_mean_regret_eur,
+            maximum_p95_regret_eur=policy.maximum_p95_regret_eur,
             ev_tolerance_eur=policy.ev_tolerance_eur,
         )
-    if threshold_name == "maximum_mean_regret_eur":
+    if threshold_name == "maximum_p95_regret_eur":
         return DecisionPolicyConfig(
             name=policy.name,
             minimum_p05_value_eur=policy.minimum_p05_value_eur,
-            maximum_mean_regret_eur=float(tested_value),
+            maximum_p95_regret_eur=float(tested_value),
             ev_tolerance_eur=policy.ev_tolerance_eur,
         )
     return DecisionPolicyConfig(
         name=policy.name,
         minimum_p05_value_eur=policy.minimum_p05_value_eur,
-        maximum_mean_regret_eur=policy.maximum_mean_regret_eur,
+        maximum_p95_regret_eur=policy.maximum_p95_regret_eur,
         ev_tolerance_eur=float(tested_value),
     )
 
@@ -1093,8 +1110,8 @@ def _policy_value(policy: DecisionPolicyConfig, threshold_name: str) -> float:
 
     if threshold_name == "minimum_p05_value_eur":
         return float(policy.minimum_p05_value_eur)
-    if threshold_name == "maximum_mean_regret_eur":
-        return float(policy.maximum_mean_regret_eur)
+    if threshold_name == "maximum_p95_regret_eur":
+        return float(policy.maximum_p95_regret_eur)
     if threshold_name == "ev_tolerance_eur":
         return float(policy.ev_tolerance_eur)
     raise ValueError(f"Unknown policy threshold: {threshold_name}")
@@ -1168,7 +1185,7 @@ def _remaining_best_row(
         remaining = remaining.loc[remaining["option"] != excluded_option]
     if remaining.empty:
         return None
-    ranked = remaining.sort_values(["mean_value_eur", "mean_regret_eur"], ascending=[False, True])
+    ranked = remaining.sort_values(["mean_value_eur", REGRET_GUARDRAIL_COLUMN], ascending=[False, True])
     return ranked.iloc[0]
 
 

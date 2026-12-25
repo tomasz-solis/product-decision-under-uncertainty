@@ -43,14 +43,14 @@ A raw Streamlit default: unstyled widgets, stock colours, a prototype nobody loo
 
 ## Design system constraint (cross-repo)
 
-`static/theme-tokens.css` is the shared source of truth and is byte-identical in all three repos (`static/` here, `ui/` in experiment-architect, `mmf/` in measurement-maturity-framework). Also shared: the pinned light Streamlit base with `primaryColor #4f6dff`, the periwinkle and mint radial background, the dark gradient sidebar, light panels, pill tabs and buttons, and the Avenir Next font stack.
+`static/theme-tokens.css` is the shared source of truth and is byte-identical in all three repos (`static/` here, `ui/` in experiment-architect, `mmf/` in measurement-maturity-framework). Also shared: paper and ink with one orange mark, Hanken Grotesk for words and Azeret Mono for numbers, flat ruled blocks with no cards or radii. This app's first screen is built to it; the sibling apps still use the legacy palette until they move (DESIGN.md).
 
 Rules:
 
 - Never edit the `--ds-*` tokens for this app alone. A token change is a three-repo change: edit here, then copy the file verbatim to the other two.
-- Local names (`--app-*`) may only alias `--ds-*` tokens, never redefine the palette.
-- Per-app variation is allowed only in the hero (`.app-hero`, vs `.editorial-hero` and `.mmf-hero`) and in app-specific components.
+- Local names (`--paper`, `--ink`, `--mark`) may only alias `--ds-*` tokens, never redefine the palette.
+- Per-app variation is allowed only in the masthead copy and in app-specific components.
 
 ## Accessibility
 
-WCAG 2.1 AA. Body text at least 4.5:1 and large text at least 3:1 against its surface (including the dark sidebar and hero), full keyboard navigation, `prefers-reduced-motion` respected by the panel animations, and charts that stay readable without colour.
+WCAG 2.1 AA. Body text at least 4.5:1 and large text at least 3:1 against its surface, full keyboard navigation, `prefers-reduced-motion` respected by the panel animations, and charts that stay readable without colour.

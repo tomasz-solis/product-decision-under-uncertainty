@@ -1,7 +1,7 @@
 # simulator/config.yaml
 project:
   seed: 42
-  model_version: "5.0.0"
+  model_version: "6.0.0"
 
 simulation:
   n_worlds: 20000
@@ -13,7 +13,7 @@ simulation:
 decision_policy:
   name: guardrailed_expected_value
   minimum_p05_value_eur: -300000.0
-  maximum_mean_regret_eur: 450000.0
+  maximum_p95_regret_eur: 750000.0
   ev_tolerance_eur: 100000.0
 
 analysis:

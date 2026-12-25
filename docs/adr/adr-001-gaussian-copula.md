@@ -14,6 +14,8 @@ The copula keeps each marginal in its natural form (`tri`, `uniform`, `lognormal
 
 ## Limits
 
+Failure rate is correlated with cost per failure and with trust lost per failure. The correlation between those two is left at zero. That is an assumption, not a result: if both follow the failure rate, they would be expected to correlate at about 0.33. Setting it to 0.33 did not change the published pick.
+
 The Gaussian copula has symmetric tails, so it can understate joint extreme moves compared with heavier-tailed options such as a t-copula. That is acceptable here: the goal is a transparent case study, not a production risk engine.
 
 ## Alternatives considered

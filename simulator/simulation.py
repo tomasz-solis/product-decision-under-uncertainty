@@ -17,6 +17,7 @@ import pandas as pd
 
 from simulator.config import (
     REQUIRED_PARAMS,
+    DecisionPolicyConfig,
     ParamSpec,
     apply_scenario,
     get_decision_policy,
@@ -203,14 +204,31 @@ def _run_simulation_from_config(
         chosen_seed,
     )
 
+    shared_risk_rng = np.random.default_rng(int(shared_risk_seed.generate_state(1)[0]))
+    shared_risk_draws = shared_risk_rng.random(simulation["n_worlds"])
+    outcomes = option_payoffs(params, simulation, shared_risk_draws)
+    outcomes["scenario"] = simulation["scenario"]
+    return pd.concat([params, outcomes], axis=1)
+
+
+def option_payoffs(
+    params: pd.DataFrame,
+    simulation: Mapping[str, Any],
+    shared_risk_draws: np.ndarray,
+    timings: Mapping[str, TimingSummary] | None = None,
+) -> pd.DataFrame:
+    """Return every option's discounted payoff for already-sampled parameters.
+
+    ``timings`` reuses ``option_timings`` from an earlier call when no timing input changed.
+    Payoffs are changes from today's path. Failure losses that every option carries are
+    left out here; ``status_quo_failure_loss`` returns them.
+    """
+
     horizon_years = float(simulation["time_horizon_years"])
     annual_volume = float(simulation["annual_volume"])
     annual_discount_rate = float(simulation["discount_rate_annual"])
-
-    shared_risk_rng = np.random.default_rng(int(shared_risk_seed.generate_state(1)[0]))
-    shared_risk_draws = shared_risk_rng.random(simulation["n_worlds"])
-
-    outcomes = pd.DataFrame(
+    timings = timings or option_timings(params, simulation)
+    return pd.DataFrame(
         {
             "do_nothing": simulate_option_do_nothing(
                 params,
@@ -224,6 +242,7 @@ def _run_simulation_from_config(
                 annual_discount_rate=annual_discount_rate,
                 risk_rng=None,
                 shared_risk_draws=shared_risk_draws,
+                timing=timings["stabilize_core"],
             ),
             "feature_extension": simulate_option_feature_extension(
                 params,
@@ -232,6 +251,7 @@ def _run_simulation_from_config(
                 annual_discount_rate=annual_discount_rate,
                 risk_rng=None,
                 shared_risk_draws=shared_risk_draws,
+                timing=timings["feature_extension"],
             ),
             "new_capability": simulate_option_new_capability(
                 params,
@@ -240,11 +260,48 @@ def _run_simulation_from_config(
                 annual_discount_rate=annual_discount_rate,
                 risk_rng=None,
                 shared_risk_draws=shared_risk_draws,
+                timing=timings["new_capability"],
             ),
         }
     )
-    outcomes["scenario"] = simulation["scenario"]
-    return pd.concat([params, outcomes], axis=1)
+
+
+def option_timings(
+    params: pd.DataFrame, simulation: Mapping[str, Any]
+) -> dict[str, TimingSummary]:
+    """Return the discounted timing factors of every option that has a delivery schedule."""
+
+    return {
+        option: _option_timing_summary(
+            params,
+            option_name=option,
+            horizon_years=float(simulation["time_horizon_years"]),
+            annual_discount_rate=float(simulation["discount_rate_annual"]),
+        )
+        for option in OPTION_COLUMNS
+        if option != "do_nothing"
+    }
+
+
+def status_quo_failure_loss(params: pd.DataFrame, simulation: Mapping[str, Any]) -> np.ndarray:
+    """Return the discounted failure loss today's path carries over the horizon, per world.
+
+    No option is charged for this loss: Stabilize Core and Feature Extension are credited
+    for the part they avoid. Expected-value gaps and regret do not depend on it, because it
+    cancels between options. A rule that reads one option's bad tail does depend on it.
+    """
+
+    discounted_years = _full_horizon_discounted_years(
+        float(simulation["time_horizon_years"]), float(simulation["discount_rate_annual"])
+    )
+    loss_per_failure = (
+        params["value_per_success_eur"] * (1.0 + params["failure_to_churn_rel"])
+        + params["cost_per_failure_eur"]
+    )
+    failures = (
+        float(simulation["annual_volume"]) * discounted_years * params["baseline_failure_rate"]
+    )
+    return (failures * loss_per_failure).to_numpy(dtype=float)
 
 
 def run_all_scenarios(
@@ -260,35 +317,60 @@ def run_all_scenarios(
     if not isinstance(scenarios, dict) or not scenarios:
         raise ValueError("No scenarios found in config under 'scenarios'.")
 
-    rows: list[dict[str, Any]] = []
-    policy = get_decision_policy(cfg)
-    for scenario_name in scenarios:
-        from simulator.analytics import decision_diagnostics, summarize_results
-        from simulator.policy import build_policy_eligibility_table, select_recommendation
+    from simulator.analytics import decision_diagnostics, summarize_results
 
+    frames = []
+    for scenario_name in scenarios:
         df = run_simulation(
             config_path,
             n_worlds=n_worlds,
             seed=seed,
             scenario=scenario_name,
         )
-        summary = summarize_results(df)
-        diagnostics = decision_diagnostics(df)
-        recommendation = select_recommendation(summary, diagnostics, policy)
-        eligibility = build_policy_eligibility_table(summary, diagnostics, policy)
-        merged = summary.merge(diagnostics, on="option", how="left")
-        merged = merged.merge(
-            eligibility[["option", "eligible", "failure_reason"]],
-            on="option",
-            how="left",
-        )
+        merged = summarize_results(df).merge(decision_diagnostics(df), on="option", how="left")
         merged.insert(0, "scenario", scenario_name)
-        merged["selected_option"] = recommendation.selected_option
-        merged["selected_option_label"] = OPTION_LABELS[recommendation.selected_option]
-        merged["binding_constraint"] = recommendation.binding_constraint
-        rows.extend(merged.to_dict("records"))
+        frames.append(merged)
+    return apply_policy_to_scenarios(
+        pd.concat(frames, ignore_index=True), get_decision_policy(cfg)
+    )
 
-    return pd.DataFrame(rows)
+
+def apply_policy_to_scenarios(
+    scenario_results: pd.DataFrame, policy: DecisionPolicyConfig
+) -> pd.DataFrame:
+    """Return the scenario rows with eligibility and the pick under ``policy``.
+
+    The app calls this again when a guardrail moves, so the scenario table and the headline
+    always use the same limits. No simulation is rerun.
+    """
+
+    from simulator.policy import build_policy_eligibility_table, select_recommendation
+
+    policy_columns = [
+        "eligible",
+        "failure_reason",
+        "selected_option",
+        "selected_option_label",
+        "binding_constraint",
+    ]
+    scenario_results = scenario_results.drop(columns=policy_columns, errors="ignore")
+    diagnostic_columns = ["win_rate", "mean_regret_eur", "p95_regret_eur"]
+    frames = []
+    for _, group in scenario_results.groupby("scenario", sort=False):
+        rows = group.reset_index(drop=True)
+        summary = rows.drop(columns=diagnostic_columns)
+        diagnostics = rows[["option", *diagnostic_columns]]
+        recommendation = select_recommendation(summary, diagnostics, policy)
+        eligibility = build_policy_eligibility_table(summary, diagnostics, policy).set_index(
+            "option"
+        )
+        rows["eligible"] = rows["option"].map(eligibility["eligible"])
+        rows["failure_reason"] = rows["option"].map(eligibility["failure_reason"])
+        rows["selected_option"] = recommendation.selected_option
+        rows["selected_option_label"] = OPTION_LABELS[recommendation.selected_option]
+        rows["binding_constraint"] = recommendation.binding_constraint
+        frames.append(rows)
+    return pd.concat(frames, ignore_index=True)
 
 
 def simulate_option_do_nothing(
@@ -309,10 +391,11 @@ def simulate_option_stabilize_core(
     annual_discount_rate: float,
     risk_rng: np.random.Generator | None,
     shared_risk_draws: np.ndarray | None = None,
+    timing: TimingSummary | None = None,
 ) -> np.ndarray:
     """Model the core-stability investment with launch delay and ramp."""
 
-    timing = _option_timing_summary(
+    timing = timing or _option_timing_summary(
         p,
         option_name="stabilize_core",
         horizon_years=horizon_years,
@@ -362,10 +445,11 @@ def simulate_option_feature_extension(
     annual_discount_rate: float,
     risk_rng: np.random.Generator | None,
     shared_risk_draws: np.ndarray | None = None,
+    timing: TimingSummary | None = None,
 ) -> np.ndarray:
     """Model the feature-extension option with adoption ramp."""
 
-    timing = _option_timing_summary(
+    timing = timing or _option_timing_summary(
         p,
         option_name="feature_extension",
         horizon_years=horizon_years,
@@ -430,10 +514,11 @@ def simulate_option_new_capability(
     annual_discount_rate: float,
     risk_rng: np.random.Generator | None,
     shared_risk_draws: np.ndarray | None = None,
+    timing: TimingSummary | None = None,
 ) -> np.ndarray:
     """Model the new-capability option with delayed launch and rollout."""
 
-    timing = _option_timing_summary(
+    timing = timing or _option_timing_summary(
         p,
         option_name="new_capability",
         horizon_years=horizon_years,
@@ -524,52 +609,33 @@ def _option_timing_summary(
     """Return discounted timing factors for one intervention option."""
 
     horizon_months = max(int(round(horizon_years * 12.0)), 1)
-    weights = _discount_weights(horizon_months, annual_discount_rate)
-    benefit_years = np.zeros(len(p), dtype=float)
-    active_years = np.zeros(len(p), dtype=float)
-    residual_drift_years = np.zeros(len(p), dtype=float)
-
-    launch_delays = p[f"{option_name}_launch_delay_months"].to_numpy()
-    ramp_months = p[f"{option_name}_benefit_ramp_months"].to_numpy()
-    overrun_multiplier = p[f"{option_name}_cost_overrun_multiplier"].to_numpy()
-
-    for index, (delay_months, ramp) in enumerate(zip(launch_delays, ramp_months, strict=True)):
-        benefit_profile, active_profile = _monthly_timing_profiles(
-            launch_delay_months=float(delay_months),
-            benefit_ramp_months=float(ramp),
-            horizon_months=horizon_months,
-        )
-        benefit_years[index] = float(np.dot(benefit_profile, weights) / 12.0)
-        active_years[index] = float(np.dot(active_profile, weights) / 12.0)
-        residual_drift_years[index] = float(np.dot(1.0 - benefit_profile, weights) / 12.0)
-
+    weights = _discount_weights(horizon_months, annual_discount_rate) / 12.0
+    benefit_profiles, active_profiles = _monthly_timing_profiles(
+        launch_delay_months=p[f"{option_name}_launch_delay_months"].to_numpy(dtype=float),
+        benefit_ramp_months=p[f"{option_name}_benefit_ramp_months"].to_numpy(dtype=float),
+        horizon_months=horizon_months,
+    )
     return TimingSummary(
-        benefit_years=benefit_years,
-        active_years=active_years,
-        residual_drift_years=residual_drift_years,
-        overrun_multiplier=overrun_multiplier,
+        benefit_years=benefit_profiles @ weights,
+        active_years=active_profiles @ weights,
+        residual_drift_years=(1.0 - benefit_profiles) @ weights,
+        overrun_multiplier=p[f"{option_name}_cost_overrun_multiplier"].to_numpy(),
     )
 
 
 def _monthly_timing_profiles(
-    launch_delay_months: float,
-    benefit_ramp_months: float,
+    launch_delay_months: np.ndarray,
+    benefit_ramp_months: np.ndarray,
     horizon_months: int,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Return benefit and active profiles on a monthly grid."""
+    """Return benefit and active profiles, one row per world and one column per month."""
 
-    month_end = np.arange(1, horizon_months + 1, dtype=float)
-    active_profile = (month_end > launch_delay_months).astype(float)
-
-    if benefit_ramp_months <= 0.0:
-        benefit_profile = active_profile.copy()
-    else:
-        benefit_profile = np.clip(
-            (month_end - launch_delay_months) / benefit_ramp_months,
-            0.0,
-            1.0,
-        )
-    return benefit_profile, active_profile
+    months_live = np.arange(1, horizon_months + 1, dtype=float) - launch_delay_months[:, None]
+    active_profile = (months_live > 0.0).astype(float)
+    ramp = benefit_ramp_months[:, None]
+    has_ramp = ramp > 0.0
+    ramped_profile = np.clip(months_live / np.where(has_ramp, ramp, 1.0), 0.0, 1.0)
+    return np.where(has_ramp, ramped_profile, active_profile), active_profile
 
 
 def _full_horizon_discounted_years(

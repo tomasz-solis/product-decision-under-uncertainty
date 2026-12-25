@@ -26,7 +26,9 @@ from simulator.analytics import (
     value_of_information,
 )
 from simulator.artifact_freshness import build_artifact_metadata, sha256_file
+from simulator.assumption_switches import assumption_grid, assumption_switches
 from simulator.config import (
+    apply_scenario,
     get_analysis_settings,
     get_decision_policy,
     get_scenario_metadata,
@@ -35,6 +37,7 @@ from simulator.config import (
     load_config,
     validate_config,
 )
+from simulator.decision_rules import decision_rule_comparison
 from simulator.evidence import profile_public_evidence, summarize_public_evidence
 from simulator.policy import (
     build_policy_eligibility_table,
@@ -59,6 +62,8 @@ from simulator.provenance import (
 from simulator.report_markdown import (
     CaseStudyArtifacts,
     _published_driver_analysis_rows,
+    build_assumption_switches_markdown,
+    build_decision_rules_markdown,
     build_diagnostics_markdown,
     build_payoff_delta_markdown,
     build_policy_eligibility_markdown,
@@ -72,7 +77,11 @@ from simulator.report_markdown import (
 )
 from simulator.robustness import build_robustness_markdown, build_robustness_report
 from simulator.serialization import stable_json_value
-from simulator.simulation import run_all_scenarios, run_simulation
+from simulator.simulation import (
+    run_all_scenarios,
+    run_simulation,
+    status_quo_failure_loss,
+)
 from simulator.visualizations import create_ranked_payoff_profile
 
 logger = logging.getLogger(__name__)
@@ -118,6 +127,14 @@ CASE_STUDY_MARKERS = {
     "value_of_information": (
         "<!-- GENERATED:CASE_STUDY_VALUE_OF_INFORMATION:START -->",
         "<!-- GENERATED:CASE_STUDY_VALUE_OF_INFORMATION:END -->",
+    ),
+    "decision_rules": (
+        "<!-- GENERATED:CASE_STUDY_DECISION_RULES:START -->",
+        "<!-- GENERATED:CASE_STUDY_DECISION_RULES:END -->",
+    ),
+    "assumption_switches": (
+        "<!-- GENERATED:CASE_STUDY_ASSUMPTION_SWITCHES:START -->",
+        "<!-- GENERATED:CASE_STUDY_ASSUMPTION_SWITCHES:END -->",
     ),
 }
 
@@ -212,6 +229,21 @@ def build_case_study_artifacts(
     )
     scenario_metadata = get_scenario_metadata(cfg)
     value_of_information_result = value_of_information(base_results)
+    scenario_name = str(simulation["scenario"])
+    carried_loss = status_quo_failure_loss(
+        base_results, get_simulation_settings(apply_scenario(cfg, scenario_name))
+    )
+    decision_rules = decision_rule_comparison(base_results, recommendation, carried_loss)
+    switches = assumption_switches(
+        assumption_grid(
+            config_path,
+            scenario=scenario_name,
+            seed=int(chosen_seed),
+            n_worlds=int(simulation["n_worlds"]),
+        ),
+        decision_policy,
+        recommendation.selected_option,
+    )
 
     metadata = build_artifact_metadata(
         cfg=cfg,
@@ -248,6 +280,8 @@ def build_case_study_artifacts(
         scenario_metadata=scenario_metadata,
         analysis=analysis,
         value_of_information=value_of_information_result,
+        decision_rules=decision_rules,
+        assumption_switches=switches,
     )
     logger.info(
         "Case study artifact payload assembled (summary_rows=%d, scenario_rows=%d).",
@@ -289,13 +323,14 @@ def write_case_study_artifacts(
     _write_json_object(out_dir / "robustness.json", artifacts.robustness)
     _write_json_object(out_dir / "metadata.json", artifacts.metadata)
     _write_json_object(out_dir / "value_of_information.json", artifacts.value_of_information)
+    _write_json_object(out_dir / "decision_rules.json", dict(artifacts.decision_rules))
+    _write_json_object(out_dir / "assumption_switches.json", artifacts.assumption_switches)
     _write_csv(out_dir / "parameter_registry.csv", artifacts.parameter_registry)
     _write_plotly_html(
         out_dir / "decision_summary.html",
         create_ranked_payoff_profile(
             artifacts.summary,
             recommended_option=artifacts.recommendation.selected_option,
-            comparison_option=artifacts.recommendation.comparison_option,
         ),
         div_id=DECISION_SUMMARY_DIV_ID,
     )
@@ -317,12 +352,14 @@ def write_case_study_artifacts(
         "sensitivity_table.md": sensitivity_markdown,
         "robustness.md": build_robustness_markdown(artifacts.robustness),
         "value_of_information.md": build_value_of_information_markdown(artifacts),
+        "decision_rules.md": build_decision_rules_markdown(artifacts),
+        "assumption_switches.md": build_assumption_switches_markdown(artifacts),
     }
     for filename, content in fragments.items():
         (out_dir / filename).write_text(content, encoding="utf-8")
     logger.info(
         "Artifacts complete. %d files written to %s.",
-        20 + len(fragments),
+        22 + len(fragments),
         out_dir,
     )
     return fragments
@@ -385,6 +422,16 @@ def update_case_study_docs(
         case_study_content,
         *CASE_STUDY_MARKERS["value_of_information"],
         fragments["value_of_information.md"],
+    )
+    case_study_content = _replace_section(
+        case_study_content,
+        *CASE_STUDY_MARKERS["decision_rules"],
+        fragments["decision_rules.md"],
+    )
+    case_study_content = _replace_section(
+        case_study_content,
+        *CASE_STUDY_MARKERS["assumption_switches"],
+        fragments["assumption_switches.md"],
     )
     Path(case_study_path).write_text(case_study_content, encoding="utf-8")
 

@@ -23,5 +23,5 @@ Decision-support view: partial rank correlation with bootstrap intervals. The de
 | Parameter | Partial rank corr | 95% CI |
 | --- | --- | --- |
 | baseline_failure_rate | +0.86 | +0.85 to +0.86 |
-| stabilize_failure_reduction | +0.85 | +0.85 to +0.86 |
-| stabilize_core_launch_delay_months | -0.62 | -0.64 to -0.62 |
+| stabilize_failure_reduction | +0.85 | +0.85 to +0.85 |
+| stabilize_core_launch_delay_months | -0.62 | -0.63 to -0.62 |

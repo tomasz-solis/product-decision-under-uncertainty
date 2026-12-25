@@ -19,7 +19,7 @@
   {
     "binding_constraint": "guardrails_relaxed",
     "eligible": false,
-    "failure_reason": "misses_downside_floor",
+    "failure_reason": "misses_downside_floor_and_regret_cap",
     "mean_regret_eur": 307630.153475,
     "mean_value_eur": 197059.823415,
     "median_regret_eur": 185872.722686,
@@ -68,7 +68,7 @@
     "win_rate": 0.0001
   },
   {
-    "binding_constraint": "only_option_passing_guardrails",
+    "binding_constraint": "guardrails_relaxed",
     "eligible": false,
     "failure_reason": "misses_downside_floor",
     "mean_regret_eur": 44389.309914,
@@ -80,14 +80,14 @@
     "p95_regret_eur": 297374.847146,
     "p95_value_eur": 1000209.216054,
     "scenario": "reliability_crisis",
-    "selected_option": "do_nothing",
-    "selected_option_label": "Do Nothing",
+    "selected_option": "stabilize_core",
+    "selected_option_label": "Stabilize Core",
     "win_rate": 0.76815
   },
   {
-    "binding_constraint": "only_option_passing_guardrails",
-    "eligible": true,
-    "failure_reason": null,
+    "binding_constraint": "guardrails_relaxed",
+    "eligible": false,
+    "failure_reason": "misses_regret_cap",
     "mean_regret_eur": 405980.616,
     "mean_value_eur": -153927.43495,
     "median_regret_eur": 325823.109434,
@@ -97,12 +97,12 @@
     "p95_regret_eur": 1152582.50363,
     "p95_value_eur": -111282.434294,
     "scenario": "reliability_crisis",
-    "selected_option": "do_nothing",
-    "selected_option_label": "Do Nothing",
+    "selected_option": "stabilize_core",
+    "selected_option_label": "Stabilize Core",
     "win_rate": 0.1994
   },
   {
-    "binding_constraint": "only_option_passing_guardrails",
+    "binding_constraint": "guardrails_relaxed",
     "eligible": false,
     "failure_reason": "misses_downside_floor_and_regret_cap",
     "mean_regret_eur": 577952.021901,
@@ -114,12 +114,12 @@
     "p95_regret_eur": 1254786.910348,
     "p95_value_eur": 106427.630339,
     "scenario": "reliability_crisis",
-    "selected_option": "do_nothing",
-    "selected_option_label": "Do Nothing",
+    "selected_option": "stabilize_core",
+    "selected_option_label": "Stabilize Core",
     "win_rate": 0.03245
   },
   {
-    "binding_constraint": "only_option_passing_guardrails",
+    "binding_constraint": "guardrails_relaxed",
     "eligible": false,
     "failure_reason": "misses_downside_floor_and_regret_cap",
     "mean_regret_eur": 1959103.098733,
@@ -131,8 +131,8 @@
     "p95_regret_eur": 2773203.167411,
     "p95_value_eur": -1363559.800098,
     "scenario": "reliability_crisis",
-    "selected_option": "do_nothing",
-    "selected_option_label": "Do Nothing",
+    "selected_option": "stabilize_core",
+    "selected_option_label": "Stabilize Core",
     "win_rate": 0.0
   },
   {
@@ -155,7 +155,7 @@
   {
     "binding_constraint": "only_option_passing_guardrails",
     "eligible": false,
-    "failure_reason": "misses_downside_floor",
+    "failure_reason": "misses_downside_floor_and_regret_cap",
     "mean_regret_eur": 336804.16936,
     "mean_value_eur": 377831.417142,
     "median_regret_eur": 264257.611977,

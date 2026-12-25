@@ -199,7 +199,7 @@ def test_scenarios_can_override_simulation_scalars() -> None:
     ("field_name", "value"),
     [
         ("minimum_p05_value_eur", float("nan")),
-        ("maximum_mean_regret_eur", float("inf")),
+        ("maximum_p95_regret_eur", float("inf")),
         ("ev_tolerance_eur", float("-inf")),
     ],
 )
@@ -216,7 +216,7 @@ def test_decision_policy_rejects_non_finite_numbers(field_name: str, value: floa
 @pytest.mark.parametrize(
     ("field_name", "value"),
     [
-        ("maximum_mean_regret_eur", -1.0),
+        ("maximum_p95_regret_eur", -1.0),
         ("ev_tolerance_eur", -1.0),
     ],
 )

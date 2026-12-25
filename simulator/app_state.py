@@ -7,6 +7,7 @@ from typing import Any
 
 import pandas as pd
 
+from simulator.decision_rules import DecisionRuleComparison
 from simulator.policy import PayoffDeltaDiagnostic, PolicyFrontierResult, RecommendationResult
 
 
@@ -18,7 +19,6 @@ class AppOutputs:
     results: pd.DataFrame
     summary: pd.DataFrame
     diagnostics: pd.DataFrame
-    sensitivity: pd.DataFrame
     driver_analysis: pd.DataFrame
     scenario_results: pd.DataFrame
     recommendation: RecommendationResult
@@ -26,6 +26,7 @@ class AppOutputs:
     payoff_delta: PayoffDeltaDiagnostic
     policy_frontier: PolicyFrontierResult
     policy_frontier_grid: pd.DataFrame
+    decision_rules: DecisionRuleComparison
 
 
 @dataclass(frozen=True)

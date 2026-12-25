@@ -37,15 +37,15 @@ decision_policy:
     reason_for_choice: Allows downside but rejects options that are too likely to destroy value.
     owner: Tomasz Solis
     last_updated: 2026-04-05
-  maximum_mean_regret_eur:
+  maximum_p95_regret_eur:
     unit: eur
-    business_meaning: Highest acceptable mean regret before an option fails the regret guardrail.
-    value: 450000.0
+    business_meaning: Highest acceptable P95 regret before an option fails the regret guardrail.
+    value: 750000.0
     source_type: portfolio_governance_assumption
-    source_reference: Synthetic regret tolerance for a single major product-platform bet.
-    reason_for_choice: Keeps the selected option from being attractive only in expectation while being broadly dominated across worlds.
+    source_reference: Synthetic tail-regret tolerance for a single major product-platform bet.
+    reason_for_choice: Caps the gap to the best option that 95% of worlds stay under. Tail regret is used because mean regret is expected value restated and would add no information.
     owner: Tomasz Solis
-    last_updated: 2026-04-05
+    last_updated: 2026-11-13
   ev_tolerance_eur:
     unit: eur
     business_meaning: Expected-value band inside which lower-regret options can override the EV leader.

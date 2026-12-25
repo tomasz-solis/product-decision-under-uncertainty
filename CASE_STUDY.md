@@ -1,6 +1,6 @@
 # Case study: platform reliability investment
 
-The published results of the current model. For the repo map and evidence workflow, see [README.md](README.md).
+The published results of the current model. The company and its inputs are synthetic. The range for the checkout failure rate roughly follows one public proxy, and every other input is set by judgment. For the repo map and evidence workflow, see [README.md](README.md).
 
 ## Decision
 
@@ -33,7 +33,7 @@ One public proxy dataset feeds the evidence workflow for `baseline_failure_rate`
 - Why: No option clears both guardrails, so the policy falls back to expected value.
 - Best excluded alternative: **Feature Extension**.
 - Expected-value comparison: the selected option leads **Feature Extension** by €176,174.
-- Published run: `20,000` worlds, seed `42`, annual volume `250,000`, horizon `2` years, discount rate `8%`, declared model version `5.0.0`.
+- Published run: `20,000` worlds, seed `42`, annual volume `250,000`, horizon `2` years, discount rate `8%`, declared model version `6.0.0`.
 <!-- GENERATED:CASE_STUDY_RECOMMENDATION:END -->
 
 ## Default scenario
@@ -41,10 +41,10 @@ One public proxy dataset feeds the evidence workflow for `baseline_failure_rate`
 <!-- GENERATED:CASE_STUDY_BASE_SUMMARY:START -->
 | Option | Expected Value | P05 | Median | P95 |
 | --- | --- | --- | --- | --- |
-| Stabilize Core | €373,233 | €-360,761 | €326,965 | €1,268,354 |
-| Feature Extension | €197,060 | €-420,804 | €156,314 | €944,158 |
-| Do Nothing | €-104,671 | €-145,374 | €-102,378 | €-69,716 |
-| New Capability | €-991,538 | €-1,408,501 | €-1,001,211 | €-539,891 |
+| Stabilize Core | €373,233 | -€360,761 | €326,965 | €1,268,354 |
+| Feature Extension | €197,060 | -€420,804 | €156,314 | €944,158 |
+| Do Nothing | -€104,671 | -€145,374 | -€102,378 | -€69,716 |
+| New Capability | -€991,538 | -€1,408,501 | -€1,001,211 | -€539,891 |
 <!-- GENERATED:CASE_STUDY_BASE_SUMMARY:END -->
 
 ## Regret and win rate
@@ -66,20 +66,20 @@ Scenario descriptions:
 - `Reliability crisis` (`reliability_crisis`): Reliability pain intensifies, drift gets costlier, and delivery gets harder.
 - `Growth-friendly recovery` (`growth_friendly_recovery`): Economics strengthen, reliability pressure eases, and delivery conditions improve.
 
-| Scenario | Selected Option | Option | Expected Value | P05 | Mean Regret | Eligible |
+| Scenario | Selected Option | Option | Expected Value | P05 | P95 Regret | Eligible |
 | --- | --- | --- | --- | --- | --- | --- |
-| Mid-range pressure | Stabilize Core | Stabilize Core | €373,233 | €-360,761 | €131,457 | no |
-| Mid-range pressure | Stabilize Core | Feature Extension | €197,060 | €-420,804 | €307,630 | no |
-| Mid-range pressure | Stabilize Core | Do Nothing | €-104,671 | €-145,374 | €609,361 | no |
-| Mid-range pressure | Stabilize Core | New Capability | €-991,538 | €-1,408,501 | €1,496,228 | no |
-| Reliability crisis | Do Nothing | Stabilize Core | €207,664 | €-440,239 | €44,389 | no |
-| Reliability crisis | Do Nothing | Do Nothing | €-153,927 | €-199,129 | €405,981 | yes |
-| Reliability crisis | Do Nothing | Feature Extension | €-325,899 | €-701,657 | €577,952 | no |
-| Reliability crisis | Do Nothing | New Capability | €-1,707,050 | €-2,102,293 | €1,959,103 | no |
-| Growth-friendly recovery | Feature Extension | Feature Extension | €587,875 | €-11,597 | €126,761 | yes |
-| Growth-friendly recovery | Feature Extension | Stabilize Core | €377,831 | €-315,644 | €336,804 | no |
-| Growth-friendly recovery | Feature Extension | New Capability | €72,159 | €-480,130 | €642,476 | no |
-| Growth-friendly recovery | Feature Extension | Do Nothing | €-80,035 | €-112,801 | €794,671 | no |
+| Mid-range pressure | Stabilize Core | Stabilize Core | €373,233 | -€360,761 | €613,541 | no |
+| Mid-range pressure | Stabilize Core | Feature Extension | €197,060 | -€420,804 | €1,045,854 | no |
+| Mid-range pressure | Stabilize Core | Do Nothing | -€104,671 | -€145,374 | €1,417,443 | no |
+| Mid-range pressure | Stabilize Core | New Capability | -€991,538 | -€1,408,501 | €2,389,647 | no |
+| Reliability crisis | Stabilize Core | Stabilize Core | €207,664 | -€440,239 | €297,375 | no |
+| Reliability crisis | Stabilize Core | Do Nothing | -€153,927 | -€199,129 | €1,152,583 | no |
+| Reliability crisis | Stabilize Core | Feature Extension | -€325,899 | -€701,657 | €1,254,787 | no |
+| Reliability crisis | Stabilize Core | New Capability | -€1,707,050 | -€2,102,293 | €2,773,203 | no |
+| Growth-friendly recovery | Feature Extension | Feature Extension | €587,875 | -€11,597 | €610,342 | yes |
+| Growth-friendly recovery | Feature Extension | Stabilize Core | €377,831 | -€315,644 | €977,324 | no |
+| Growth-friendly recovery | Feature Extension | New Capability | €72,159 | -€480,130 | €1,531,374 | no |
+| Growth-friendly recovery | Feature Extension | Do Nothing | -€80,035 | -€112,801 | €1,503,434 | no |
 <!-- GENERATED:CASE_STUDY_SCENARIOS:END -->
 
 ## Guardrail eligibility
@@ -88,12 +88,12 @@ Scenario descriptions:
 - Policy-defining: this table decides the recommendation.
 - An option stays eligible only if it passes both the downside floor and the regret cap.
 
-| Option | Expected Value | P05 | Downside Slack | Mean Regret | Regret Slack | Eligible | Failure Reason |
+| Option | Expected Value | P05 | Downside Slack | P95 Regret | Regret Slack | Eligible | Failure Reason |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Stabilize Core | €373,233 | €-360,761 | €-60,761 | €131,457 | €318,543 | no | fails the downside floor |
-| Feature Extension | €197,060 | €-420,804 | €-120,804 | €307,630 | €142,370 | no | fails the downside floor |
-| Do Nothing | €-104,671 | €-145,374 | €154,626 | €609,361 | €-159,361 | no | fails the regret cap |
-| New Capability | €-991,538 | €-1,408,501 | €-1,108,501 | €1,496,228 | €-1,046,228 | no | fails both guardrails |
+| Stabilize Core | €373,233 | -€360,761 | -€60,761 | €613,541 | €136,459 | no | fails the downside floor |
+| Feature Extension | €197,060 | -€420,804 | -€120,804 | €1,045,854 | -€295,854 | no | fails both guardrails |
+| Do Nothing | -€104,671 | -€145,374 | €154,626 | €1,417,443 | -€667,443 | no | fails the regret cap |
+| New Capability | -€991,538 | -€1,408,501 | -€1,108,501 | €2,389,647 | -€1,639,647 | no | fails both guardrails |
 <!-- GENERATED:CASE_STUDY_ELIGIBILITY:END -->
 
 ## Payoff gap: selected vs comparison option
@@ -102,7 +102,7 @@ Scenario descriptions:
 - Selected option: **Stabilize Core**.
 - Best excluded alternative: **Feature Extension**.
 - Mean payoff delta: €176,174 (selected option leads the comparison option).
-- P05 payoff delta: €-611,191.
+- P05 payoff delta: -€611,191.
 - Win rate vs comparison: 63%.
 - This section is descriptive. It ranks parameters by how closely they move with the payoff gap between the selected and comparison options.
 
@@ -120,23 +120,61 @@ Scenario descriptions:
 
 | Threshold | Current value | Raw switching value | Display switching value | First switching option | Switch type | Direction | Interpretation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Downside floor | €-300,000 | not observed | not observed | not observed | no switch observed | not observed | No value in the tested range changes the selected option. |
-| Regret cap | €450,000 | 609,360.6 | €609,360.6 | Do Nothing | exact match | more permissive | Full-option sweep: Stabilize Core switches to Do Nothing when the regret cap moves up to 609,360.57 EUR. |
+| Downside floor | -€300,000 | not observed | not observed | not observed | no switch observed | not observed | No value in the tested range changes the selected option. |
+| Regret cap | €750,000 | 1,417,442.6 | €1,417,442.6 | Do Nothing | exact match | more permissive | Full-option sweep: Stabilize Core switches to Do Nothing when the regret cap moves up to 1,417,442.65 EUR. |
 | EV tolerance | €100,000 | not observed | not observed | not observed | no switch observed | not observed | No value in the tested range changes the selected option. |
 - Context only: this table follows the main comparison option (the policy runner-up or the best excluded alternative).
 
 | Threshold | Current value | Comparison threshold | Status | Interpretation |
 | --- | --- | --- | --- | --- |
-| Downside floor | €-300,000 | €-420,803.7 | runner-up threshold reached | Feature Extension becomes eligible on downside once the floor is relaxed to -420,803.72 EUR. |
-| Regret cap | €450,000 | not needed | already non-binding | Feature Extension already passes the regret cap. |
+| Downside floor | -€300,000 | -€420,803.7 | runner-up threshold reached | Feature Extension becomes eligible on downside once the floor is relaxed to -420,803.72 EUR. |
+| Regret cap | €750,000 | €1,045,854.4 | runner-up threshold reached | Feature Extension becomes eligible on regret once the cap rises to 1,045,854.44 EUR. |
 | EV tolerance | €100,000 | not needed | not binding | EV tolerance doesn't bind until both options are eligible. |
 
 | Threshold | Tested range | Selection switched? | Switching option(s) |
 | --- | --- | --- | --- |
 | EV tolerance | €75,000 to €125,000 | no | none |
-| Regret cap | €400,000 to €650,000 | yes | Do Nothing |
-| Downside floor | €-350,000 to €-250,000 | no | none |
+| Regret cap | €700,000 to €1,450,000 | yes | Do Nothing |
+| Downside floor | -€350,000 to -€250,000 | no | none |
 <!-- GENERATED:CASE_STUDY_FRONTIER:END -->
+
+## Assumption switches
+
+The input values at which the recommendation changes, nearest first.
+
+<!-- GENERATED:CASE_STUDY_ASSUMPTION_SWITCHES:START -->
+- Policy-defining: each row reruns the policy with one input held at one value.
+- The question is what the pick would be if we learned that input for certain.
+- Learning an input also removes its uncertainty, so an option can start to clear the guardrails without the highest expected value. The last column says which it was.
+
+| Input | Typical | If we learned it is | The pick becomes | Why |
+| --- | --- | --- | --- | --- |
+| Extension uptake | 30% | 33% or more | Feature Extension | It is then the only option that clears both guardrails. |
+| Failures Stabilize Core removes | 60% | 52% or less | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+| Checkout failure rate | 10.0% | 7.6% or less | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+| Checkout failure rate | 10.0% | 7.2% or less | Do Nothing | It is then the only option that clears both guardrails. |
+| Value per extension user | €4.00 | €6.20 or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+| Stabilize Core launch delay | 5.0 months | 7.3 months or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+<!-- GENERATED:CASE_STUDY_ASSUMPTION_SWITCHES:END -->
+
+## Decision-rule comparison
+
+The guardrail policy is one way to trade expected value against risk. This scores the same worlds under five other rules, to show whether the pick depends on the rule.
+
+<!-- GENERATED:CASE_STUDY_DECISION_RULES:START -->
+- The same sampled worlds, scored under five rules. The policy picks **Stabilize Core**.
+- Each rule is scored twice. Payoffs count changes from today, so they leave out the money the checkout already loses to failures. The last column counts it.
+- The last two rules need a risk attitude the model has no evidence for. They report the setting at which the pick changes, not a pick at an assumed setting.
+- Do Nothing looks safest only because the figures count changes from today. The checkout already loses money to failures, and Do Nothing leaves those losses in place. Count them and Stabilize Core has the better bad case: -€4.4M against -€5.6M for Do Nothing.
+
+| Rule | Counting changes from today | Counting today's failure losses too |
+| --- | --- | --- |
+| Highest expected value | Stabilize Core | Stabilize Core |
+| Lowest P95 regret | Stabilize Core | Stabilize Core |
+| Highest P05 | Do Nothing | Stabilize Core |
+| Expected value blended with CVaR 5% | Stabilize Core, then Do Nothing from a tail weight of 0.60 | Stabilize Core at every setting tested |
+| Certainty equivalent (exponential utility) | Stabilize Core, then Do Nothing below a risk tolerance of €162,196 | Stabilize Core at every setting tested |
+<!-- GENERATED:CASE_STUDY_DECISION_RULES:END -->
 
 ## Published-case stability
 
@@ -186,8 +224,8 @@ Decision-support view: partial rank correlation with bootstrap intervals. The de
 | Parameter | Partial rank corr | 95% CI |
 | --- | --- | --- |
 | baseline_failure_rate | +0.86 | +0.85 to +0.86 |
-| stabilize_failure_reduction | +0.85 | +0.85 to +0.86 |
-| stabilize_core_launch_delay_months | -0.62 | -0.64 to -0.62 |
+| stabilize_failure_reduction | +0.85 | +0.85 to +0.85 |
+| stabilize_core_launch_delay_months | -0.62 | -0.63 to -0.62 |
 <!-- GENERATED:CASE_STUDY_SENSITIVITY:END -->
 
 ## Value of information
@@ -213,9 +251,9 @@ A euro value for resolving each uncertainty before deciding. EVPI is the value o
 
 ## How to read the result
 
-- No option clears both guardrails. `Stabilize Core` wins on the expected-value fallback, not as a safe pick.
-- `Feature Extension` is the best excluded alternative. It trails `Stabilize Core` on expected value and misses the downside floor.
+- No option clears both guardrails. `Stabilize Core` wins because it has the highest expected value, and it misses the downside floor.
+- `Feature Extension` is the best excluded alternative. It trails `Stabilize Core` on expected value and misses both guardrails.
 - `Do Nothing` passes the downside floor but misses the regret cap.
 - The scenario table moves outside business conditions too, not only how well each option works.
-- The payoff gap section is descriptive. The policy frontier is what shows which threshold change would flip the recommendation.
-- The robustness artifact includes a dependency ablation that reruns the model with every correlation set to zero. Use it to check whether the copula changes the recommendation or mostly the shape of the downside.
+- The payoff gap section is descriptive. The assumption switches show which input values would change the pick, and the policy frontier shows which limits would.
+- The robustness artifact reruns the model with every correlation set to zero. The pick stays the same. No correlation tested between 0 and 0.8 changed it.
