@@ -6,7 +6,7 @@ This file is about the decision itself: why it was hard, what the model said and
 
 In the published run, no option clears both guardrails. The policy falls back to expected value and picks Stabilize Core (EV €373k, ahead of Feature Extension at €197k). It misses the downside floor by €61k.
 
-The call is not close on the team's limits: it only flips if the regret cap almost doubles, from €750k to €1,417k. It is close on one assumption. If extension uptake were 33%, not the assumed 30%, and every other input kept its range, the pick would become Feature Extension. Check that before funding anything.
+The call is not close on the team's limits: it only flips if the regret cap almost doubles, from €750k to €1,417k. It is close on one assumption. If extension uptake were 33%, not the assumed 30%, and every other input kept its range, the pick would become Feature Extension. Check that before funding anything. Checking has a price too, see [Using this pattern in a real review](#using-this-pattern-in-a-real-review).
 
 ## The situation
 
@@ -16,7 +16,7 @@ Four options, and only one can be funded for the next 24 months:
 
 1. Do Nothing: absorb the drift and keep the current path.
 2. Stabilize Core: refactor the legacy checkout flow and remove the failure exposure.
-3. Feature Extension: add an optional express path that helps adopters but leaves the legacy drift in place.
+3. Feature Extension: add an optional express path that helps the orders that go through it but leaves the legacy drift in place.
 4. New Capability: build a fraud-prevention layer that adds upside on successful volume while the legacy drift continues.
 
 A standard business case would estimate each payoff, pick the highest and show base, upside and downside scenarios. That hides the risk here.
@@ -34,7 +34,7 @@ The model encodes this as two guardrails:
 
 The cap reads the tail on purpose. Average regret is expected value restated: every option's EV plus its mean regret gives the same number, so a cap on the average would only repeat the EV ranking.
 
-An option must clear both to stay eligible, and the highest EV among eligible options wins. If none clears both, the policy falls back to EV. EV isn't suddenly right at that point. The guardrails are saying that no option fits the team's limits, so the team has to change the limits, change the scope or accept a miss.
+An option must clear both to stay eligible, and the highest EV among eligible options wins. If none clears both, the policy falls back to EV. EV isn't suddenly right at that point. The guardrails are saying that no option fits the team's limits, so the team has to change the scope or accept a miss and say so.
 
 The fallback has a side effect. A small change in one input can make a single option clear both guardrails, and the pick then jumps to it even if its expected value is lower. Every assumption switch below says whether that is what happened.
 
@@ -62,10 +62,10 @@ Each uncertain input is held at one value at a time, across its own range, and t
 | Extension uptake is 33% or more | 30% | Feature Extension | The only option that clears both guardrails |
 | Stabilize Core removes 52% of failures or less | 60% | Feature Extension | Highest expected value |
 | The checkout failure rate is 7.2% to 7.6% | 10.0% | Feature Extension | Highest expected value |
-| An extension user is worth €6.20 or more | €4.00 | Feature Extension | Highest expected value |
+| An express order is worth €6.20 or more | €4.00 | Feature Extension | Highest expected value |
 | Stabilize Core takes 7.3 months or more to launch | 5.0 months | Feature Extension | Highest expected value |
 
-The first row needs care. At 33% uptake, Stabilize Core still has the higher expected value. Feature Extension wins because fixing its uptake at 33% removes most of its bad outcomes, so it clears both limits. That is still a reason to test uptake first. It is the nearest to changing the answer, and the input worth most to learn.
+The first row needs care. At 33% uptake, Stabilize Core still has the higher expected value. Feature Extension wins because fixing its uptake at 33% removes most of its bad outcomes, so it clears both limits. That is still a reason to test uptake first. It is the nearest to changing the answer, and the input worth most to learn. The 33% also assumes uptake is known exactly, so it is not the reading at which a pilot should change the pick. A pilot of 400 orders that typically lands within 5 points of the full launch needs a reading of about 36%.
 
 At a failure rate of 7.2% or less, the pick changes once more, to Do Nothing. It is then the only option that clears both guardrails. Feature Extension still has the higher expected value, but its bad case is below the floor.
 
@@ -82,7 +82,7 @@ The frontier tests every threshold value that could matter, reruns the policy on
 In a review, ask: "Stabilize Core clears the regret cap and misses our downside floor by €61k. Is -€300k a hard line, or would we accept -€361k to back the option with the highest expected value?"
 
 - If it is a hard line, don't approve Stabilize Core as scoped. Stage it, or shrink the first commitment, until the bad case fits. No other option clears both limits either.
-- If -€361k is acceptable, record that as the new floor. Stabilize Core then clears both guardrails, and the decision is inside the policy.
+- If -€361k is acceptable this time, keep the floor and record a one-off exception, with an owner and a reason. If exceptions pile up, review the floor before the next decision, not in the middle of this one. A floor that moves on request teaches teams to ask.
 
 Separately, Feature Extension needs both guardrails to move before it is eligible: the floor to -€421k and the regret cap to €1,046k. It is further from the policy than its expected value suggests. If the investment can be staged so the downside shrinks, that is a scope discussion, and the frontier makes it visible.
 
@@ -108,6 +108,6 @@ There is no real company behind this. The range for the checkout failure rate ro
 
 ## Using this pattern in a real review
 
-1. Bring what would change the call, not the recommendation. Leaders who can't agree on Stabilize Core can still agree on whether their real downside limit is -€300k or -€361k. The recommendation is an output of their preferences.
+1. Bring what would change the call, not the recommendation. Leaders who can't agree on Stabilize Core can still agree on whether -€300k is a hard line. The recommendation is an output of their preferences.
 2. Name the fallback. When no option clears the guardrails, say so in the review. The decision then carries more downside than the policy was built for.
-3. Use the value of information to pick what to measure next. It is measured against the option with the highest expected value, which here is also the pick. Resolving `extension_uptake` before deciding is worth up to €72k, more than half of the €131k you could gain from resolving everything. `do_nothing_drift_cost_eur` drives Do Nothing almost entirely (rank correlation about 1.0), yet resolving it is worth €0, because knowing it would not change which option has the highest expected value. Sensitivity shows what moves one option's payoff. Value of information shows what could change which option has the highest expected value. Measure that first.
+3. Use the value of information to pick what to measure next. It is measured against the option with the highest expected value, which here is also the pick. Resolving `extension_uptake` before deciding is worth up to €72k, more than half of the €131k you could gain from resolving everything. `do_nothing_drift_cost_eur` drives Do Nothing almost entirely (rank correlation about 1.0), yet resolving it is worth €0, because knowing it would not change which option has the highest expected value. Sensitivity shows what moves one option's payoff. Value of information shows what could change which option has the highest expected value. Measure that first. The €72k is a ceiling for a team that picks on expected value. A pilot of 400 orders that typically lands within 5 points of the full launch is worth about €50k under the guardrail policy, before the cost of running it (see [simulator/pilot.py](simulator/pilot.py)). Waiting has a price too. If all work stops for the pilot and nothing counts after month 24, each week costs about €20k, so the pilot stops paying after a little over two weeks. Starting Stabilize Core at once and piloting beside it is worth about €16k, even if a switch writes off what was spent by then. The reading needed to switch rises from 36% to 41%, because switching now costs money. [One decision, all the way round](https://tomasz-solis.github.io/product-decision-lab/one-decision.html) works this through.

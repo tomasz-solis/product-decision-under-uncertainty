@@ -156,11 +156,21 @@ Where: `simulator/output_utils.py::material_driver_rows` and `simulator/config.y
 
 Measures how much the decision would improve if uncertainty were resolved before choosing. EVPI (expected value of perfect information) is the gain from resolving everything. EVPPI (expected value of partial perfect information) is the gain from resolving one parameter alone, estimated by splitting the sampled worlds into equal-count quantile bins of that parameter and taking the best option by conditional mean in each bin.
 
-Why: it gives a euro answer to "what should we measure first?". EVPI equals the mean regret of the expected-value-optimal option, so it caps what any data collection could be worth. The EVPPI ranking turns "measure this first" into a spending priority you can defend. In the published run it puts `extension_uptake` first (€72k) and gives do-nothing drift cost €0, even though drift cost is the strongest driver of the Do Nothing payoff.
+Why: it gives a euro answer to "what should we measure first?". EVPI equals the mean regret of the expected-value-optimal option, so for a team that picks the highest expected value it caps what any data collection could be worth. It is not a cap for a team that follows another rule, such as guardrails. The EVPPI ranking turns "measure this first" into a spending priority you can defend. In the published run it puts `extension_uptake` first (€72k) and gives do-nothing drift cost €0, even though drift cost is the strongest driver of the Do Nothing payoff.
 
 Limits: the binned estimator stays within `[0, EVPI]`, but it is coarse for continuous parameters and the values don't add up across parameters. It uses the option with the highest expected value, not the policy pick. The two are the same in the published run and can differ in another one.
 
 Where: `simulator/analytics.py::value_of_information` and `simulator/analytics.py::_evppi_for_parameter`.
+
+### Value of an imperfect pilot
+
+Measures what a pilot is worth when it reads one share, such as uptake, with error. It reweights the sampled worlds by each possible reading, applies the team's policy again and averages the gain over the readings. Correlated inputs move with the share.
+
+Why: perfect information is a ceiling and a real pilot falls short of it. The pilot has two errors. Sampling noise shrinks with more orders. The gap between the pilot and the full launch does not.
+
+Limits: the gap is set by judgment. The cost of running the pilot is left out. The same worlds choose and score the pick. Under guardrails the gain in expected value can be negative.
+
+Where: `simulator/pilot.py::pilot_value`.
 
 ## Governance
 

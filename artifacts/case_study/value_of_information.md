@@ -5,8 +5,8 @@
 
 | Parameter | Unit | EVPPI | Share of EVPI | What it measures |
 | --- | --- | --- | --- | --- |
-| extension_uptake | adopter_share | €72,118 | 55% | Share of users who adopt the optional express path. |
-| extension_value_per_uptake_eur | eur_per_adopting_unit | €35,757 | 27% | Additional value created by one adopting unit before decay or disablement. |
+| extension_uptake | share_of_orders | €72,118 | 55% | Share of checkout volume (orders) that goes through the optional express path. |
+| extension_value_per_uptake_eur | eur_per_express_order | €35,757 | 27% | Additional value created by one express-path order before decay or disablement. |
 | baseline_failure_rate | share_of_volume | €28,312 | 22% | Share of annual volume that fails on the legacy path before any intervention. |
 | stabilize_failure_reduction | share_of_failure_removed | €19,422 | 15% | Share of baseline failure exposure removed by the core-stability option. |
 | cost_per_failure_eur | eur_per_failure | €11,328 | 9% | Direct operational cost created by one failed unit. |

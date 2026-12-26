@@ -61,6 +61,30 @@ def test_parameter_candidates_empty_state_has_stable_schema(tmp_path: Path) -> N
     }.issubset(candidate)
 
 
+@pytest.mark.parametrize(
+    ("column", "status"),
+    [
+        ("monthly_drift_cost_eur", "schema_mismatch"),
+        ("annualised_drift_cost_eur", "candidate_ready"),
+    ],
+)
+def test_drift_cost_candidate_needs_a_yearly_column(column: str, status: str) -> None:
+    """The parameter is in euros per year, so a monthly column must not feed it."""
+
+    source = {
+        "source_id": "drift",
+        "assumption_families": ["do_nothing_drift_cost_eur"],
+        "columns": [column, "month"],
+        "numeric_summaries": {column: {"mean": 1.0}},
+    }
+    contract = load_calibration_contract(CALIBRATION_CONTRACT_PATH)
+
+    payload = build_parameter_candidates({"sources": [source]}, contract)
+
+    rows = {row["target_name"]: row for row in payload["candidates"]}
+    assert rows["do_nothing_drift_cost_eur"]["candidate_status"] == status
+
+
 def test_parameter_registry_rejects_malformed_evidence_ids(tmp_path: Path) -> None:
     """Evidence-linked registry rows should reject malformed evidence ids."""
 

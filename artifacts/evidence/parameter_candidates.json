@@ -51,21 +51,21 @@
       "assumption_family": "do_nothing_drift_cost_eur",
       "candidate_status": "awaiting_source",
       "candidate_value": null,
-      "derived_metric_name": "mean_monthly_drift_cost",
+      "derived_metric_name": "mean_annualised_drift_cost",
       "expected_output_artifact": "artifacts/evidence/parameter_candidates.json",
       "matched_source_ids": [],
       "minimum_quality_checks": [
-        "no_missing_monthly_drift_cost_eur",
+        "no_missing_annualised_drift_cost_eur",
         "no_duplicate_rows",
         "date_column_is_monotonic"
       ],
       "notes": "No profiled source currently targets this assumption family.",
       "required_columns": [
-        "monthly_drift_cost_eur",
+        "annualised_drift_cost_eur",
         "month"
       ],
       "target_name": "do_nothing_drift_cost_eur",
-      "transformation_rule": "profile_mean(monthly_drift_cost_eur)",
+      "transformation_rule": "profile_mean(annualised_drift_cost_eur)",
       "unit_after_transform": "eur_per_year"
     },
     {

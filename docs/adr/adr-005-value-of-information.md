@@ -13,7 +13,7 @@ EVPPI is estimated by splitting the sampled worlds into equal-count quantile bin
 
 The narrative already said the most useful output of a sensitivity analysis is what to measure next, for example better telemetry on do-nothing drift cost before committing. That was prose. EVPI and EVPPI turn it into a euro figure, which is what a stakeholder needs to prioritise spending on measurement or discovery. The figure also corrected the example: in the published run drift cost has an EVPPI of €0 and `extension_uptake` leads at €72k.
 
-EVPI also has a clean meaning here: it equals the mean regret of the expected-value-optimal option, so it caps what any data collection could be worth. That ties the view to the regret measures the policy already uses.
+EVPI also has a clean meaning here: it equals the mean regret of the expected-value-optimal option, so for a team that picks the highest expected value it caps what any data collection could be worth. It is not a cap for a team that follows the guardrail policy. `simulator/pilot.py` prices a pilot under that policy. The regret identity ties the view to the regret measures the policy already uses.
 
 A binned estimator was chosen over regression or Gaussian-process EVPPI for the same reason the rest of the project avoids heavy machinery. It is transparent, needs no extra dependency, is deterministic for a fixed sample, and stays within `[0, EVPI]` by construction.
 

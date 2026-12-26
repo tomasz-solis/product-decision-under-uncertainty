@@ -4,8 +4,15 @@ Changes to the decision model and its published case study, in [Keep a Changelog
 
 ## [Unreleased]
 
+### Changed
+
+- The narrative prices the wait for a pilot, records a one-off exception where it used to reset the downside floor, and no longer reads 33% uptake as a pilot threshold.
+- EVPI is described as a cap only for a team that picks the highest expected value.
+- `extension_uptake` is defined everywhere as the share of checkout volume (orders) on the express path, which is how the model uses it. Related labels and units changed with it. No value or formula changed.
+
 ### Fixed
 
+- The calibration contract asks for an annualised drift cost column. It averaged a monthly column and labelled the result as euros per year.
 - Decision-rule comparison: each rule is now scored on changes from today and again with today's failure losses counted. The old table used the first only and read as "a risk-averse team should do nothing". Counting the losses reverses that. The guardrail policy no longer counts as a rule that agrees with itself.
 - The app's scenario table follows the guardrails set on screen. It used the config's limits before.
 - The no-YAML form keeps each input's own relative spread, so an unchanged form gives the published result. It narrowed the ranges before.
@@ -15,6 +22,7 @@ Changes to the decision model and its published case study, in [Keep a Changelog
 
 ### Added
 
+- Value of an imperfect pilot: `simulator/pilot.py::pilot_value` prices a pilot with sampling noise and a gap to the full launch, under the team's policy (see METHODS.md).
 - Assumption switches: the value of each input at which the pick changes, with the reason. Published as `artifacts/case_study/assumption_switches.{json,md}`, a CASE_STUDY.md section, and the first table in the app.
 - Value of information: EVPI and per-parameter EVPPI, published as `artifacts/case_study/value_of_information.{json,md}` and a new CASE_STUDY.md section. Shows which uncertainty is worth resolving before deciding (see ADR-005 and METHODS.md).
 - `LICENSE` (MIT).

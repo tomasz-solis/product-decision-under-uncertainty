@@ -12,7 +12,7 @@ The published results of the current model. The company and its inputs are synth
 
 1. `Do Nothing`: keep the current path and absorb ongoing drift.
 2. `Stabilize Core`: refactor the legacy checkout flow to remove failure exposure.
-3. `Feature Extension`: add an optional express path that only helps adopters.
+3. `Feature Extension`: add an optional express path that only helps the orders that go through it.
 4. `New Capability`: build a fraud-prevention capability that adds upside while the legacy drift continues.
 
 ## Supporting docs
@@ -108,8 +108,8 @@ Scenario descriptions:
 
 | Parameter | Unit | Delta rho | Sampled range | Interpretation |
 | --- | --- | --- | --- | --- |
-| extension_uptake | adopter_share | -0.68 | 0.101 to 0.499 | Descriptive: how closely this parameter moves with the payoff gap. |
-| extension_value_per_uptake_eur | eur_per_adopting_unit | -0.46 | 2.032 to 6.967 | Descriptive: how closely this parameter moves with the payoff gap. |
+| extension_uptake | share_of_orders | -0.68 | 0.101 to 0.499 | Descriptive: how closely this parameter moves with the payoff gap. |
+| extension_value_per_uptake_eur | eur_per_express_order | -0.46 | 2.032 to 6.967 | Descriptive: how closely this parameter moves with the payoff gap. |
 | baseline_failure_rate | share_of_volume | +0.45 | 0.041 to 0.150 | Descriptive: how closely this parameter moves with the payoff gap. |
 <!-- GENERATED:CASE_STUDY_PAYOFF_DELTA:END -->
 
@@ -153,7 +153,7 @@ The input values at which the recommendation changes, nearest first.
 | Failures Stabilize Core removes | 60% | 52% or less | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Checkout failure rate | 10.0% | 7.2% to 7.6% | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Checkout failure rate | 10.0% | 7.2% or less | Do Nothing | It is then the only option that clears both guardrails. |
-| Value per extension user | €4.00 | €6.20 or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+| Value per express order | €4.00 | €6.20 or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Stabilize Core launch delay | 5.0 months | 7.3 months or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 <!-- GENERATED:CASE_STUDY_ASSUMPTION_SWITCHES:END -->
 
@@ -240,8 +240,8 @@ A euro value for resolving each uncertainty before deciding. EVPI is the value o
 
 | Parameter | Unit | EVPPI | Share of EVPI | What it measures |
 | --- | --- | --- | --- | --- |
-| extension_uptake | adopter_share | €72,118 | 55% | Share of users who adopt the optional express path. |
-| extension_value_per_uptake_eur | eur_per_adopting_unit | €35,757 | 27% | Additional value created by one adopting unit before decay or disablement. |
+| extension_uptake | share_of_orders | €72,118 | 55% | Share of checkout volume (orders) that goes through the optional express path. |
+| extension_value_per_uptake_eur | eur_per_express_order | €35,757 | 27% | Additional value created by one express-path order before decay or disablement. |
 | baseline_failure_rate | share_of_volume | €28,312 | 22% | Share of annual volume that fails on the legacy path before any intervention. |
 | stabilize_failure_reduction | share_of_failure_removed | €19,422 | 15% | Share of baseline failure exposure removed by the core-stability option. |
 | cost_per_failure_eur | eur_per_failure | €11,328 | 9% | Direct operational cost created by one failed unit. |

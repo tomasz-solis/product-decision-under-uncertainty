@@ -110,10 +110,10 @@ dependencies:
     left_parameter: extension_uptake
     right_parameter: extension_value_per_uptake_eur
     rank_correlation: 0.40
-    business_meaning: Stronger uptake worlds often coincide with higher value per adopter.
+    business_meaning: Stronger uptake worlds often coincide with higher value per express-path order.
     source_type: elicited_relationship
     source_reference: Synthetic joint-world assumption for convenience-feature resonance.
-    reason_for_choice: Avoids treating strong uptake and strong per-adopter value as unrelated.
+    reason_for_choice: Avoids treating strong uptake and strong per-order value as unrelated.
     owner: Tomasz Solis
     last_updated: 2026-04-05
   release_probability_severity:

@@ -10,13 +10,14 @@ import pytest
 from simulator.assumption_switches import OPTION_COLUMNS
 from simulator.config import get_decision_policy, load_config
 from simulator.output_utils import format_eur_millions, format_input
+from simulator.pilot import Pilot, pilot_value
 from simulator.policy import pick_option
 from simulator.project_paths import (
     CASE_STUDY_ARTIFACTS_DIR,
     CONFIG_PATH,
     PUBLIC_EVIDENCE_PROFILE_MARKDOWN,
 )
-from simulator.simulation import _run_simulation_from_config
+from simulator.simulation import _run_simulation_from_config, run_simulation
 
 
 def test_evidence_workflow_docs_point_to_the_generated_profile_note() -> None:
@@ -111,6 +112,21 @@ def test_narrative_break_evens_match_the_published_switches() -> None:
         "feature_extension",
     )
     assert format_input("extension_uptake", nearest["switch_value"], "higher") in readme
+
+
+def test_narrative_pilot_figures_reproduce() -> None:
+    """The narrative quotes what one pilot is worth and where it switches, so rerun it."""
+
+    narrative = Path("NARRATIVE.md").read_text(encoding="utf-8")
+    policy = get_decision_policy(load_config(CONFIG_PATH))
+
+    result = pilot_value(
+        run_simulation(CONFIG_PATH), "extension_uptake", Pilot(400, 0.05), policy
+    )
+
+    assert result.switch_reading is not None
+    assert f"reading of about {result.switch_reading:.0%}" in narrative
+    assert f"worth about {_eur_k(result.gain_eur)}" in narrative
 
 
 @pytest.mark.parametrize(("years", "expected"), [(1, "do_nothing"), (3, "stabilize_core")])

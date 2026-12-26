@@ -8,7 +8,7 @@ What each money term in the model covers, so the value stack can be challenged w
 | `cost_per_failure_eur` | Direct cost of one failed unit: support, retries, manual recovery. | |
 | `failure_to_churn_rel` | Customer-side value lost because of the failure: trust damage, delayed conversion, lost retention on the affected unit. | Engineering time, on-call load, ongoing platform drag. |
 | `do_nothing_drift_cost_eur` | Ongoing internal drag from keeping the legacy path: firefighting, coordination overhead, workarounds, even when no specific unit fails. | Customer-side revenue loss, so it doesn't double count `failure_to_churn_rel`. |
-| `extension_value_per_uptake_eur` | Extra value for adopters of the feature extension. Convenience value, not recovered reliability. | |
+| `extension_value_per_uptake_eur` | Extra value on each order that goes through the express path. Convenience value, not recovered reliability. | |
 | `new_capability_uplift` | Relative uplift on successful volume from the new capability. Upside after a success, not failure avoided. | |
 
 ## Example

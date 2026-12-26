@@ -61,8 +61,8 @@ stabilize_failure_reduction:
   owner: Tomasz Solis
   last_updated: 2026-04-05
 extension_uptake:
-  unit: adopter_share
-  business_meaning: Share of users who adopt the optional express path.
+  unit: share_of_orders
+  business_meaning: Share of checkout volume (orders) that goes through the optional express path.
   distribution_type: tri
   low: 0.10
   mode: 0.30
@@ -73,8 +73,8 @@ extension_uptake:
   owner: Tomasz Solis
   last_updated: 2026-04-05
 extension_exposure_reduction:
-  unit: share_of_failure_exposure_removed_for_adopters
-  business_meaning: Failure-exposure reduction for users who adopt the express path.
+  unit: share_of_failure_exposure_removed_on_express_orders
+  business_meaning: Failure-exposure reduction on orders that go through the express path.
   distribution_type: tri
   low: 0.55
   mode: 0.70
@@ -85,14 +85,14 @@ extension_exposure_reduction:
   owner: Tomasz Solis
   last_updated: 2026-04-05
 extension_value_per_uptake_eur:
-  unit: eur_per_adopting_unit
-  business_meaning: Additional value created by one adopting unit before decay or disablement.
+  unit: eur_per_express_order
+  business_meaning: Additional value created by one express-path order before decay or disablement.
   distribution_type: tri
   low: 2.0
   mode: 4.0
   high: 7.0
   source_type: synthetic_case_assumption
-  source_reference: Portfolio assumption for how much convenience value the extension creates per adopter.
+  source_reference: Portfolio assumption for how much convenience value the extension creates per express-path order.
   reason_for_range: Keeps the extension additive without letting convenience dominate reliability economics.
   owner: Tomasz Solis
   last_updated: 2026-04-05

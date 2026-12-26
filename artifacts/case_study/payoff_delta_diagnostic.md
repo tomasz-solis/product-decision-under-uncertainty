@@ -7,6 +7,6 @@
 
 | Parameter | Unit | Delta rho | Sampled range | Interpretation |
 | --- | --- | --- | --- | --- |
-| extension_uptake | adopter_share | -0.68 | 0.101 to 0.499 | Descriptive: how closely this parameter moves with the payoff gap. |
-| extension_value_per_uptake_eur | eur_per_adopting_unit | -0.46 | 2.032 to 6.967 | Descriptive: how closely this parameter moves with the payoff gap. |
+| extension_uptake | share_of_orders | -0.68 | 0.101 to 0.499 | Descriptive: how closely this parameter moves with the payoff gap. |
+| extension_value_per_uptake_eur | eur_per_express_order | -0.46 | 2.032 to 6.967 | Descriptive: how closely this parameter moves with the payoff gap. |
 | baseline_failure_rate | share_of_volume | +0.45 | 0.041 to 0.150 | Descriptive: how closely this parameter moves with the payoff gap. |

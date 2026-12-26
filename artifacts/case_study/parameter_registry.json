@@ -59,7 +59,7 @@
     "value": null
   },
   {
-    "business_meaning": "Failure-exposure reduction for users who adopt the express path.",
+    "business_meaning": "Failure-exposure reduction on orders that go through the express path.",
     "chosen_range_or_value": "0.55 / 0.7 / 0.85",
     "distribution_type": "tri",
     "evidence_ids": [],
@@ -74,7 +74,7 @@
     "reason_for_range": "Assumes the extension avoids a meaningful but not total share of the problematic path.",
     "source_reference": "Portfolio assumption about how much of the legacy flow the extension bypasses.",
     "source_type": "synthetic_case_assumption",
-    "unit": "share_of_failure_exposure_removed_for_adopters",
+    "unit": "share_of_failure_exposure_removed_on_express_orders",
     "value": null
   },
   {
@@ -97,7 +97,7 @@
     "value": null
   },
   {
-    "business_meaning": "Share of users who adopt the optional express path.",
+    "business_meaning": "Share of checkout volume (orders) that goes through the optional express path.",
     "chosen_range_or_value": "0.1 / 0.3 / 0.5",
     "distribution_type": "tri",
     "evidence_ids": [],
@@ -112,11 +112,11 @@
     "reason_for_range": "Keeps the extension economically sensitive to adoption rather than assuming it.",
     "source_reference": "Synthetic feature-adoption range for an optional convenience flow.",
     "source_type": "elicited_range",
-    "unit": "adopter_share",
+    "unit": "share_of_orders",
     "value": null
   },
   {
-    "business_meaning": "Additional value created by one adopting unit before decay or disablement.",
+    "business_meaning": "Additional value created by one express-path order before decay or disablement.",
     "chosen_range_or_value": "2.0 / 4.0 / 7.0",
     "distribution_type": "tri",
     "evidence_ids": [],
@@ -129,9 +129,9 @@
     "p95": null,
     "parameter_name": "extension_value_per_uptake_eur",
     "reason_for_range": "Keeps the extension additive without letting convenience dominate reliability economics.",
-    "source_reference": "Portfolio assumption for how much convenience value the extension creates per adopter.",
+    "source_reference": "Portfolio assumption for how much convenience value the extension creates per express-path order.",
     "source_type": "synthetic_case_assumption",
-    "unit": "eur_per_adopting_unit",
+    "unit": "eur_per_express_order",
     "value": null
   },
   {

@@ -8,5 +8,5 @@
 | Failures Stabilize Core removes | 60% | 52% or less | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Checkout failure rate | 10.0% | 7.2% to 7.6% | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Checkout failure rate | 10.0% | 7.2% or less | Do Nothing | It is then the only option that clears both guardrails. |
-| Value per extension user | €4.00 | €6.20 or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
+| Value per express order | €4.00 | €6.20 or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |
 | Stabilize Core launch delay | 5.0 months | 7.3 months or more | Feature Extension | It then has the highest expected value. No option clears both guardrails. |

@@ -16,9 +16,9 @@ The main assumption names in the case study. Provenance is in [parameter_provena
 | Name | Meaning |
 |---|---|
 | `stabilize_failure_reduction` | Share of baseline failure exposure removed by Stabilize Core |
-| `extension_uptake` | Share of users who adopt the express path |
-| `extension_exposure_reduction` | Failure exposure removed for express path adopters |
-| `extension_value_per_uptake_eur` | Extra value per adopting unit, before leakage |
+| `extension_uptake` | Share of checkout volume (orders) that goes through the optional express path |
+| `extension_exposure_reduction` | Failure exposure removed on express-path orders |
+| `extension_value_per_uptake_eur` | Extra value per express-path order, before leakage |
 | `extension_loss_rate` | Share of extension value lost to decay or disablement |
 | `new_capability_uplift` | Relative uplift on successful volume from New Capability |
 
