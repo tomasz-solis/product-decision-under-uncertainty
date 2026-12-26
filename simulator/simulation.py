@@ -115,6 +115,9 @@ def _sample_param(spec: ParamSpec, rng: np.random.Generator, size: int) -> np.nd
         low = _require_param_value(spec.low, "low", spec.dist)
         mode = _require_param_value(spec.mode, "mode", spec.dist)
         high = _require_param_value(spec.high, "high", spec.dist)
+        # NumPy rejects a zero-width triangular, such as a zero failure rate or drift cost.
+        if low == high:
+            return np.full(size, low, dtype=float)
         return rng.triangular(low, mode, high, size=size).astype(float)
 
     if spec.dist == "uniform":

@@ -15,6 +15,10 @@ from simulator.yaml_utils import load_yaml_mapping
 
 DistName = Literal["tri", "uniform", "constant", "lognormal"]
 SUPPORTED_POLICY_NAMES = {"guardrailed_expected_value"}
+# A config file and the app sidebar share this limit.
+MAX_N_WORLDS = 100_000
+# Cashflows are monthly, so a very long horizon would hang the run.
+MAX_HORIZON_YEARS = 50
 
 TOP_LEVEL_KEYS = {
     "project",
@@ -177,9 +181,12 @@ def get_seed(cfg: dict[str, Any]) -> int:
     if not isinstance(project, dict):
         raise ValueError("'project' must be a mapping if provided.")
     validate_allowed_keys(project, PROJECT_KEYS, "project")
-    if "seed" in project:
-        return _coerce_strict_int(project["seed"], "project.seed")
-    return 42
+    if "seed" not in project:
+        return 42
+    seed = _coerce_strict_int(project["seed"], "project.seed")
+    if seed < 0:
+        raise ValueError("'project.seed' must be zero or more.")
+    return seed
 
 
 def get_declared_model_version(cfg: dict[str, Any]) -> str:
@@ -441,6 +448,7 @@ def validate_config(cfg: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(project, dict):
             raise ValueError("'project' must be a mapping if provided.")
         validate_allowed_keys(project, PROJECT_KEYS, "project")
+    get_seed(cfg)
 
     simulation = get_simulation_settings(cfg)
     param_specs = parse_param_specs(cfg)
@@ -627,7 +635,10 @@ def _require_finite_float(value: Any, field_name: str) -> float:
         raise ValueError(f"Field '{field_name}' must be numeric, not a boolean.")
     if not isinstance(value, Real):
         raise ValueError(f"Field '{field_name}' must be numeric.")
-    number = float(value)
+    try:
+        number = float(value)
+    except OverflowError as exc:
+        raise ValueError(f"Field '{field_name}' must be a finite number.") from exc
     if not math.isfinite(number):
         raise ValueError(f"Field '{field_name}' must be a finite number.")
     return number
@@ -647,9 +658,14 @@ def _validate_simulation_settings(settings: dict[str, Any]) -> None:
 
     if settings["n_worlds"] <= 0:
         raise ValueError("'simulation.n_worlds' must be positive.")
+    if settings["n_worlds"] > MAX_N_WORLDS:
+        raise ValueError(f"'simulation.n_worlds' must be at most {MAX_N_WORLDS:,}.")
     if settings["annual_volume"] <= 0:
         raise ValueError("'simulation.annual_volume' must be positive.")
+    _require_finite_float(settings["annual_volume"], "simulation.annual_volume")
     if settings["time_horizon_years"] <= 0:
         raise ValueError("'simulation.time_horizon_years' must be positive.")
+    if settings["time_horizon_years"] > MAX_HORIZON_YEARS:
+        raise ValueError(f"'simulation.time_horizon_years' must be at most {MAX_HORIZON_YEARS}.")
     if settings["discount_rate_annual"] < 0.0:
         raise ValueError("'simulation.discount_rate_annual' must be non-negative.")

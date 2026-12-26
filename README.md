@@ -6,11 +6,11 @@
 
 Decision analysis for one irreversible platform investment. It shows which option to pick and what would have to change for the answer to flip.
 
-In the published run the recommendation is `Stabilize Core`. No option clears both guardrails, so the policy falls back to expected value, where `Stabilize Core` leads. It misses the investment-loss floor by €61k. The nearest thing that would change the pick is an assumption: if 33% of users took up the extension, not 30%, the pick becomes `Feature Extension`, because it alone would clear both guardrails. `Stabilize Core` would still have the higher expected value. [NARRATIVE.md](NARRATIVE.md) walks through it.
+In the published run the recommendation is `Stabilize Core`. No option clears both guardrails, so the policy falls back to expected value, where `Stabilize Core` leads. It misses the investment-loss floor by €61k. The nearest thing that would change the pick is an assumption: if extension uptake were 33%, not 30%, and every other input kept its range, the pick would become `Feature Extension`, because it alone would clear both guardrails. `Stabilize Core` would still have the higher expected value. [NARRATIVE.md](NARRATIVE.md) walks through it.
 
 **[Live demo](https://beforeyouship.streamlit.app/)**: move the guardrail thresholds in the sidebar and watch the recommendation and what would change it update. Nothing to install. If the app is asleep, it may take a moment to wake.
 
-To use your own numbers, download the config template from the sidebar. Set your own costs, volumes, rates, correlations, scenarios and guardrails, then upload it. The app validates the file and runs your case. The Downloads tab exports a one-page decision brief (HTML or Markdown).
+To use your own numbers, download the config template from the sidebar. Set your own costs, volumes, rates, correlations, scenarios and guardrails, then upload it. The app validates the file and runs your case. A button under the recommendation downloads a one-page decision brief (HTML). The Reference tab has the same brief in Markdown, plus CSV downloads.
 
 ## What's in it
 

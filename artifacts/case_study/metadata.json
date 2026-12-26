@@ -1,7 +1,7 @@
 {
   "annual_volume": 250000,
   "assumption_registry_sha256": "ea372c553db1b3a930fa4c9b4a0971b1f02c1cde3c7d7539b8f7236096f82400",
-  "code_sha256": "ac1efc8e9298d1b5371180628ec9ea73ae3b55dba81bdb39fe46f87392d22577",
+  "code_sha256": "5af58f67ba7deb17e57ed19309a148ac9214ab90f1fdc5a611a34dfd4ad35879",
   "config_sha256": "a051d05cf5afd7a750c4f4672738cbcedca654f688b2426015a26bee74a4da11",
   "declared_model_version": "6.0.0",
   "discount_rate_annual": 0.08,

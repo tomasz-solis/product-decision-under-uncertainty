@@ -6,7 +6,7 @@ This file is about the decision itself: why it was hard, what the model said and
 
 In the published run, no option clears both guardrails. The policy falls back to expected value and picks Stabilize Core (EV €373k, ahead of Feature Extension at €197k). It misses the downside floor by €61k.
 
-The call is not close on the team's limits: it only flips if the regret cap almost doubles, from €750k to €1,417k. It is close on one assumption. If the team learned that 33% of users would take up the extension, not the assumed 30%, the pick becomes Feature Extension. Check that before funding anything.
+The call is not close on the team's limits: it only flips if the regret cap almost doubles, from €750k to €1,417k. It is close on one assumption. If extension uptake were 33%, not the assumed 30%, and every other input kept its range, the pick would become Feature Extension. Check that before funding anything.
 
 ## The situation
 
@@ -55,17 +55,17 @@ The policy falls back to EV. Stabilize Core leads at €373k, ahead of Feature E
 
 ## What would change the call: the assumptions
 
-Each uncertain input is held at one value at a time, across its own range, and the policy is applied again. That answers "what if we learned this input for certain?" Five inputs can change the pick, nearest first:
+Each uncertain input is held at one value at a time, across its own range, and the policy is applied again. That answers "what would the pick be if this input were X and every other input kept its range?" Five inputs can change the pick, nearest first:
 
-| If we learned | Typical | The pick becomes | Why |
+| If | Typical | The pick becomes | Why |
 |---|---|---|---|
 | Extension uptake is 33% or more | 30% | Feature Extension | The only option that clears both guardrails |
 | Stabilize Core removes 52% of failures or less | 60% | Feature Extension | Highest expected value |
-| The checkout failure rate is 7.6% or less | 10.0% | Feature Extension | Highest expected value |
+| The checkout failure rate is 7.2% to 7.6% | 10.0% | Feature Extension | Highest expected value |
 | An extension user is worth €6.20 or more | €4.00 | Feature Extension | Highest expected value |
 | Stabilize Core takes 7.3 months or more to launch | 5.0 months | Feature Extension | Highest expected value |
 
-The first row needs care. At 33% uptake, Stabilize Core still has the higher expected value. Feature Extension wins because knowing its uptake removes most of its bad outcomes, so it clears both limits. That is still a reason to test uptake first. It is the nearest to changing the answer, and the input worth most to learn.
+The first row needs care. At 33% uptake, Stabilize Core still has the higher expected value. Feature Extension wins because fixing its uptake at 33% removes most of its bad outcomes, so it clears both limits. That is still a reason to test uptake first. It is the nearest to changing the answer, and the input worth most to learn.
 
 At a failure rate of 7.2% or less, the pick changes once more, to Do Nothing. It is then the only option that clears both guardrails. Feature Extension still has the higher expected value, but its bad case is below the floor.
 

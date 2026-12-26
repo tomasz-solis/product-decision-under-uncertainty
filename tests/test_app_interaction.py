@@ -20,6 +20,7 @@ from simulator.analytics import (
     decision_diagnostics,
     driver_analysis,
     summarize_results,
+    value_of_information,
 )
 from simulator.app_state import AppOutputs
 from simulator.assumption_switches import AssumptionSwitchRow
@@ -75,6 +76,7 @@ def _build_outputs(
         summary=summary,
         diagnostics=diagnostics,
         driver_analysis=driver_analysis(results),
+        value_of_information=value_of_information(results),
         scenario_results=run_all_scenarios(CONFIG_PATH, n_worlds=n_worlds, seed=seed),
         recommendation=recommendation,
         policy_eligibility=build_policy_eligibility_table(summary, diagnostics, policy),

@@ -34,6 +34,7 @@ from simulator.policy import (
     RecommendationResult,
 )
 from simulator.presentation import (
+    VALUE_OF_INFORMATION_MIN_EUR,
     assumption_switch_display_table,
     decision_rule_display_table,
     exposure_note,
@@ -500,9 +501,6 @@ def build_sensitivity_markdown(artifacts: CaseStudyArtifacts) -> str:
 VALUE_OF_INFORMATION_MAX_ROWS = 8
 
 
-VALUE_OF_INFORMATION_MIN_EUR = 1.0
-
-
 def build_value_of_information_markdown(artifacts: CaseStudyArtifacts) -> str:
     """Render the value-of-information view (EVPI and per-parameter EVPPI)."""
 
@@ -580,9 +578,12 @@ def build_assumption_switches_markdown(artifacts: CaseStudyArtifacts) -> str:
 
     lines = [
         "- Policy-defining: each row reruns the policy with one input held at one value.",
-        "- The question is what the pick would be if we learned that input for certain.",
         (
-            "- Learning an input also removes its uncertainty, so an option can start to clear "
+            "- The question is what the pick would be if this input were X and every other "
+            "input kept its range. Correlated inputs are not moved with it."
+        ),
+        (
+            "- Holding an input at one value also removes its uncertainty, so an option can start to clear "
             "the guardrails without the highest expected value. The last column says which it was."
         ),
         "",

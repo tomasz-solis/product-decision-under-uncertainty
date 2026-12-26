@@ -47,6 +47,7 @@ def test_app_outputs_is_pickle_serializable() -> None:
         summary=pd.DataFrame({"option": ["stabilize_core"], "mean_value_eur": [1.0]}),
         diagnostics=pd.DataFrame({"option": ["stabilize_core"], "mean_regret_eur": [0.1]}),
         driver_analysis=pd.DataFrame({"option": ["stabilize_core"], "parameter": ["cost"]}),
+        value_of_information={"ev_optimal_option": "stabilize_core", "evppi_rows": []},
         scenario_results=pd.DataFrame({"scenario": ["mid_range_pressure"]}),
         recommendation=_recommendation_fixture(),
         policy_eligibility=pd.DataFrame({"option": ["stabilize_core"], "eligible": [True]}),

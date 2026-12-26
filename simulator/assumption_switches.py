@@ -1,12 +1,12 @@
 """Find the input values at which the recommendation changes.
 
 Each uncertain input is held at one value at a time, across its own low-to-high range,
-while every other input keeps its sampled values. That answers "what if we learned this
-input was X". The sampled worlds are reused, so a change in the pick comes from the input
-and not from sampling noise.
+while every other input keeps its sampled values. That answers "what if this input were X
+and every other input kept its range". Correlated inputs are not moved with it. The sampled
+worlds are reused, so a change in the pick comes from the input and not from sampling noise.
 
-Learning an input also removes its uncertainty, so an option can start to clear the
-guardrails without leading on expected value. ``switch_reason_type`` records which it was.
+Holding an input at one value also removes its uncertainty, so an option can start to clear
+the guardrails without leading on expected value. ``switch_reason_type`` records which it was.
 """
 
 from __future__ import annotations
@@ -102,6 +102,8 @@ def assumption_grid(
         if spec.dist == "constant" or name not in params:
             continue
         low, typical, high = _range_for_spec(spec)
+        if low == high:
+            continue  # A known value has no range to move across.
         # The typical value is always a grid point, so both directions start from it.
         for value in np.unique(np.round([*np.linspace(low, high, _GRID_STEPS + 1), typical], 9)):
             held = params.assign(**{name: float(value)})
@@ -142,7 +144,7 @@ def assumption_switches(
         width = points[-1].value - points[0].value
         lower = [point for point in reversed(points) if point.value <= typical]
         higher = [point for point in points if point.value >= typical]
-        # Learning that an input sits at its typical value can already change the pick. That is
+        # Holding an input at its typical value can already change the pick. That is
         # one row, and both directions then start from the new pick.
         for direction, side in (("typical", higher[:1]), ("lower", lower), ("higher", higher)):
             if direction == "typical":

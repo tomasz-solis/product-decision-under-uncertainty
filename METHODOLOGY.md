@@ -46,7 +46,7 @@ The policy is set in [simulator/config.yaml](simulator/config.yaml):
 
 The artifacts answer three separate questions:
 
-- Assumption switches: which input value, if learned, changes the pick.
+- Assumption switches: which value of one input changes the pick while every other input keeps its range.
 - A full-option policy frontier: which threshold change flips the recommendation first.
 - A descriptive payoff diagnostic: selected option vs the main comparison option.
 

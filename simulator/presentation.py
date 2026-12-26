@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 import pandas as pd
 
 from simulator.assumption_switches import AssumptionSwitchRow
+from simulator.config import REQUIRED_PARAMS
 from simulator.decision_rules import DecisionRuleComparison, RulePick
 from simulator.output_utils import (
     driver_note,
@@ -28,7 +30,10 @@ from simulator.policy import (
     RUNNER_UP_FRONTIER_STATUS_LABELS,
     PolicyFrontierRow,
 )
+from simulator.simulation import OPTION_LABELS
 
+# Information worth less than this is reported as worth nothing.
+VALUE_OF_INFORMATION_MIN_EUR = 1.0
 _GUARDRAIL_NAMES = {"downside": "floor", "regret": "regret cap"}
 # Eligible options only: an option that fails a guardrail can still have a higher expected value.
 HIGHEST_EV_ELIGIBLE_TEXT = (
@@ -105,7 +110,7 @@ def change_the_call_rows(
                 "group": "assumption",
                 "setting": input_label(switch["parameter"]),
                 "from": format_input(switch["parameter"], switch["typical_value"]),
-                "to": _switch_value_text(switch),
+                "to": _switch_value_text(switch, switches),
                 "becomes": labeled_option(switch["switch_option"]),
                 "why": SWITCH_REASON_LABELS[switch["switch_reason_type"]],
             }
@@ -132,13 +137,29 @@ def change_the_call_rows(
     return rows + sorted(limits, key=lambda row: row["becomes"] == "No change")
 
 
-def _switch_value_text(switch: AssumptionSwitchRow) -> str:
-    """Return the switch point as a range, for example "33% or more"."""
+def _switch_value_text(
+    switch: AssumptionSwitchRow, switches: Sequence[AssumptionSwitchRow]
+) -> str:
+    """Return the values that give this pick, for example "33% or more" or "7.2% to 7.6%".
 
-    if switch["direction"] == "typical":
-        return f"confirmed at {format_input(switch['parameter'], switch['switch_value'])}"
-    value = format_input(switch["parameter"], switch["switch_value"], switch["direction"])
-    return f"{value} or {'more' if switch['direction'] == 'higher' else 'less'}"
+    The range closes where the next switch for the same input and direction starts.
+    ``switches`` is ordered nearest first, as ``assumption_switches`` returns it.
+    """
+
+    parameter, direction = switch["parameter"], switch["direction"]
+    if direction == "typical":
+        return f"confirmed at {format_input(parameter, switch['switch_value'])}"
+    value = format_input(parameter, switch["switch_value"], direction)
+    same = [
+        other
+        for other in switches
+        if (other["parameter"], other["direction"]) == (parameter, direction)
+    ]
+    further = same[same.index(switch) + 1 :]
+    if not further:
+        return f"{value} or {'more' if direction == 'higher' else 'less'}"
+    end = format_input(parameter, further[0]["switch_value"], direction)
+    return f"{value} to {end}" if direction == "higher" else f"{end} to {value}"
 
 
 def assumption_switch_display_table(switches: Sequence[AssumptionSwitchRow]) -> pd.DataFrame:
@@ -149,13 +170,39 @@ def assumption_switch_display_table(switches: Sequence[AssumptionSwitchRow]) -> 
             {
                 "Input": input_label(switch["parameter"]),
                 "Typical": format_input(switch["parameter"], switch["typical_value"]),
-                "If we learned it is": _switch_value_text(switch),
+                "If it were": _switch_value_text(switch, switches),
                 "The pick becomes": labeled_option(switch["switch_option"]),
                 "Why": SWITCH_REASON_LABELS[switch["switch_reason_type"]],
             }
             for switch in switches
         ],
-        columns=["Input", "Typical", "If we learned it is", "The pick becomes", "Why"],
+        columns=["Input", "Typical", "If it were", "The pick becomes", "Why"],
+    )
+
+
+def value_of_information_note(
+    value_of_information: Mapping[str, Any], selected_option: str
+) -> str | None:
+    """Return what knowing the most valuable single input would be worth, or ``None``.
+
+    The figure is measured against the highest expected value option, so it says nothing
+    about a pick that is not that option.
+    """
+
+    if selected_option != value_of_information["ev_optimal_option"]:
+        return None
+    # Extra names in a config move no payoff, and they are user text.
+    rows = [
+        row for row in value_of_information["evppi_rows"] if row["parameter"] in REQUIRED_PARAMS
+    ]
+    if not rows or rows[0]["evppi_eur"] < VALUE_OF_INFORMATION_MIN_EUR:
+        return None
+    label = input_label(str(rows[0]["parameter"]))
+    if not label.startswith(tuple(OPTION_LABELS.values())):
+        label = label[0].lower() + label[1:]
+    return (
+        f"On expected value, knowing {label} exactly before deciding is worth at most about "
+        f"{format_eur_compact(rows[0]['evppi_eur'])} in this model."
     )
 
 

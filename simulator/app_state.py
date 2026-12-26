@@ -20,6 +20,7 @@ class AppOutputs:
     summary: pd.DataFrame
     diagnostics: pd.DataFrame
     driver_analysis: pd.DataFrame
+    value_of_information: dict[str, Any]
     scenario_results: pd.DataFrame
     recommendation: RecommendationResult
     policy_eligibility: pd.DataFrame

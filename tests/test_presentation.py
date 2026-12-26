@@ -10,6 +10,7 @@ from simulator.presentation import (
     change_the_call_rows,
     driver_analysis_interpretation_note,
     exposure_note,
+    value_of_information_note,
 )
 
 
@@ -151,12 +152,44 @@ def test_change_the_call_rows_list_assumptions_then_limits() -> None:
     ]
     # Rounding goes away from the typical value, so the printed number still flips the pick.
     assert rows[0]["to"] == "33% or more"
-    assert rows[1]["to"] == "52% or less"
+    # A later switch in the same direction closes the range.
+    assert rows[1]["to"] == "45% to 52%"
     assert "only option that clears both guardrails" in rows[0]["why"]
     assert "highest expected value" in rows[1]["why"]
     assert rows[2]["to"] == "€1,417k"
     assert rows[3]["becomes"] == "No change"
-    assert len(assumption_switch_display_table(switches)) == 3  # type: ignore[arg-type]
+    table = assumption_switch_display_table(switches)  # type: ignore[arg-type]
+    # The table uses the same text as the first screen, and only the last range is open.
+    assert list(table["If it were"]) == ["33% or more", "45% to 52%", "45% or less"]
+
+    rising = [
+        _switch("extension_uptake", "higher", "feature_extension", clears, 0.325),
+        _switch("extension_uptake", "higher", "do_nothing", clears, 0.4),
+    ]
+    assert change_the_call_rows([], rising)[0]["to"] == "33% to 40%"  # type: ignore[arg-type]
+
+
+def test_value_of_information_note_shows_only_for_the_expected_value_leader() -> None:
+    """The line names the largest single-input value, and only for the EV leader."""
+
+    result = {
+        "ev_optimal_option": "stabilize_core",
+        "evppi_rows": [
+            {"parameter": "not_a_model_input", "evppi_eur": 90_000.0},
+            {"parameter": "stabilize_core_launch_delay_months", "evppi_eur": 41_400.0},
+        ],
+    }
+
+    assert value_of_information_note(result, "stabilize_core") == (
+        "On expected value, knowing Stabilize Core launch delay exactly before deciding is "
+        "worth at most about €41k in this model."
+    )
+    assert value_of_information_note(result, "do_nothing") is None
+    nothing = {
+        "ev_optimal_option": "stabilize_core",
+        "evppi_rows": [{"parameter": "extension_uptake", "evppi_eur": 0.0}],
+    }
+    assert value_of_information_note(nothing, "stabilize_core") is None
 
 
 def test_exposure_note_only_claims_what_the_numbers_show() -> None:

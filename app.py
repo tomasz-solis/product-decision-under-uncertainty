@@ -17,11 +17,13 @@ from typing import Any, TypedDict
 import pandas as pd
 import streamlit as st
 import yaml
+from streamlit.delta_generator import DeltaGenerator
 
 from simulator.analytics import (
     decision_diagnostics,
     driver_analysis,
     summarize_results,
+    value_of_information,
 )
 from simulator.app_state import AppOutputs, PublishedGovernance
 from simulator.artifact_freshness import build_artifact_metadata, compare_artifact_metadata
@@ -33,6 +35,7 @@ from simulator.assumption_switches import (
     assumption_switches,
 )
 from simulator.config import (
+    MAX_N_WORLDS,
     DecisionPolicyConfig,
     apply_scenario,
     extract_scenario_parameter_overrides,
@@ -79,6 +82,7 @@ from simulator.presentation import (
     sensitivity_summary_note,
     summary_display_table,
     top_sensitivity_rows,
+    value_of_information_note,
 )
 from simulator.project_paths import (
     ASSUMPTION_REGISTRY_PATH,
@@ -154,6 +158,9 @@ def governance_warning_message(governance: PublishedGovernance) -> str | None:
 _APP_STYLES_PATH = Path(__file__).parent / "static" / "app_styles.css"
 _THEME_TOKENS_PATH = Path(__file__).parent / "static" / "theme-tokens.css"
 
+# What a bad config raises. Anything else is a bug and should fail where it can be seen.
+_CONFIG_ERRORS = (ValueError, TypeError, KeyError)
+
 
 def inject_app_styles() -> None:
     """Apply the app-specific visual system on top of Streamlit defaults."""
@@ -212,19 +219,6 @@ def render_metric_card_grid(cards: list[dict[str, str]]) -> None:
     st.markdown(f"<div class='metric-grid'>{markup}</div>", unsafe_allow_html=True)
 
 
-def _policy_status_detail(recommendation: RecommendationResult) -> str:
-    """Return a plain-English explanation of the current policy branch."""
-
-    selected_label = labeled_option(recommendation.selected_option)
-    if recommendation.selected_reason_type == "guardrails_relaxed_highest_ev":
-        return f"No option cleared both guardrails, so the policy fell back to expected value and selected {selected_label}."
-    if recommendation.selected_reason_type == "only_option_passing_guardrails":
-        return f"{selected_label} is the only option that clears both the downside floor and the regret cap."
-    if recommendation.selected_reason_type == "ev_tolerance_override":
-        return f"{selected_label} stayed inside the EV tolerance band and then won the regret tie-break."
-    return f"{selected_label} {HIGHEST_EV_ELIGIBLE_TEXT}."
-
-
 def _selected_option_snapshot(outputs: AppOutputs) -> SelectedOptionSnapshot:
     """Return the selected option's main summary, regret, and guardrail metrics."""
 
@@ -241,39 +235,6 @@ def _selected_option_snapshot(outputs: AppOutputs) -> SelectedOptionSnapshot:
         "downside_slack_eur": float(eligibility_row["downside_slack_eur"]),
         "regret_slack_eur": float(eligibility_row["regret_slack_eur"]),
     }
-
-
-def render_recommendation_summary(outputs: AppOutputs, current_metadata: dict[str, Any]) -> None:
-    """Render the recommendation summary in plain language for executive readers."""
-
-    snapshot = _selected_option_snapshot(outputs)
-    recommendation = outputs.recommendation
-    comparison_option = recommendation.comparison_option
-    comparison_margin = recommendation.comparison_margin_eur
-
-    lines = [
-        f"- Current call: **{snapshot['label']}**.",
-        f"- Policy readout: {_policy_status_detail(recommendation)}",
-        (
-            "- Core numbers: expected value "
-            f"**{format_eur(float(snapshot['mean_value_eur']))}**, downside P05 "
-            f"**{format_eur(float(snapshot['p05_value_eur']))}**, and P95 regret "
-            f"**{format_eur(float(snapshot['p95_regret_eur']))}**."
-        ),
-    ]
-    if comparison_option is not None and comparison_margin is not None:
-        direction = "leads" if comparison_margin >= 0.0 else "trails"
-        lines.append(
-            f"- Closest alternative: the selected option {direction} **{labeled_option(comparison_option)}** "
-            f"by **{format_eur(abs(float(comparison_margin)))}** on expected value."
-        )
-    lines.append(
-        f"- Run settings: `{current_metadata['n_worlds']:,}` worlds, seed `{current_metadata['seed']}`, "
-        f"horizon `{current_metadata['time_horizon_years']}` years, and discount rate "
-        f"`{current_metadata['discount_rate_annual']:.0%}`."
-    )
-    for line in lines:
-        st.markdown(line)
 
 
 def scenario_selection_display_table(
@@ -401,7 +362,7 @@ def metric_dictionary_sections() -> dict[str, pd.DataFrame]:
                 },
                 {
                     "Term": "Assumption switch",
-                    "Meaning": "The value of one input at which the pick changes, if we learned that input for certain.",
+                    "Meaning": "The value of one input at which the pick changes, if this input were that value and every other input kept its range.",
                     "How to use it": "The nearest switches show which input to check before committing.",
                 },
                 {
@@ -521,6 +482,28 @@ def _persist_uploaded_config(raw: bytes) -> Path:
     if not path.exists():
         path.write_bytes(raw)
     return path
+
+
+def config_problem(exc: Exception, path: Path | None = None) -> str:
+    """Return what is wrong with a config, escaped for Streamlit markdown.
+
+    The validator's message can repeat names and values from the file, so it is user text.
+    """
+
+    if isinstance(exc, UnicodeDecodeError):
+        text = "The file is not UTF-8 text."
+    elif isinstance(exc.__cause__, yaml.YAMLError):
+        mark = getattr(exc.__cause__, "problem_mark", None)
+        where = f" Look near line {mark.line + 1}." if mark else ""
+        text = f"The file is not valid YAML.{where}"
+    else:
+        # str() of a KeyError adds quotes, so read the message itself.
+        text = str(exc.args[0]) if exc.args else type(exc).__name__
+        text = text.replace(f"YAML file '{path}'", "The file")
+    text = " ".join(text.split())
+    if not text.endswith("."):
+        text += "."
+    return re.sub(r"([!-/:-@\[-`{-~])", r"\\\1", text)
 
 
 def _scaled_triangular(base: dict[str, Any], mode: float, upper: float) -> dict[str, Any]:
@@ -643,18 +626,18 @@ def _render_config_builder() -> tuple[Path, str, str | None] | None:
         try:
             built = build_config_from_form(base_cfg, values)
             validate_config(built)
-            raw = yaml.safe_dump(built, sort_keys=False).encode("utf-8")
-            path = _persist_uploaded_config(raw)
-            st.session_state["_pduu_form_config"] = str(path)
-            return path, sha256(raw).hexdigest(), None
-        except Exception:
+        except _CONFIG_ERRORS as exc:
             st.session_state.pop("_pduu_form_config", None)
             return (
                 Path(CONFIG_PATH),
                 "default",
-                "Those values didn't make a valid config (costs must be non-negative and "
-                "rates between 0 and 1). Showing the built-in case.",
+                f"Those values didn't make a valid config. {config_problem(exc)} "
+                "Showing the built-in case.",
             )
+        raw = yaml.safe_dump(built, sort_keys=False).encode("utf-8")
+        path = _persist_uploaded_config(raw)
+        st.session_state["_pduu_form_config"] = str(path)
+        return path, sha256(raw).hexdigest(), None
 
     stored = st.session_state.get("_pduu_form_config")
     if stored and Path(stored).exists():
@@ -710,15 +693,15 @@ def _apply_evidence_overlay(base_path: Path) -> tuple[Path, str, str | None]:
     try:
         overlaid = _overlay_evidence(load_config(base_path), candidate)
         validate_config(overlaid)
-        raw = yaml.safe_dump(overlaid, sort_keys=False).encode("utf-8")
-        path = _persist_uploaded_config(raw)
-        return path, sha256(raw).hexdigest(), None
-    except Exception:
+    except _CONFIG_ERRORS as exc:
         return (
             Path(CONFIG_PATH),
             "default",
-            "Couldn't apply the proxy value to this config. Showing the built-in case.",
+            f"Couldn't apply the proxy value to this config. {config_problem(exc, base_path)} "
+            "Showing the built-in case.",
         )
+    raw = yaml.safe_dump(overlaid, sort_keys=False).encode("utf-8")
+    return _persist_uploaded_config(raw), sha256(raw).hexdigest(), None
 
 
 def _resolve_data_source() -> tuple[Path, str, str | None]:
@@ -764,16 +747,16 @@ def _resolve_data_source() -> tuple[Path, str, str | None]:
 
     if uploaded is not None:
         raw = uploaded.getvalue()
+        base_path = _persist_uploaded_config(raw)
         try:
-            base_path = _persist_uploaded_config(raw)
             validate_config(load_config(base_path))
-        except Exception:
+        except _CONFIG_ERRORS as exc:
             return (
                 Path(CONFIG_PATH),
                 "default",
-                "We couldn't use that config file. Check it against the template (every required "
-                "parameter present, distributions well formed, values in range) and upload it "
-                "again. Showing the built-in case for now.",
+                f"We couldn't use that config file. {config_problem(exc, base_path)} "
+                "Check it against the template and upload it again. "
+                "Showing the built-in case for now.",
             )
         base = (base_path, sha256(raw).hexdigest())
     elif form_result is not None:
@@ -890,6 +873,7 @@ def _compute_simulation(
         "summary": summarize_results(results),
         "diagnostics": decision_diagnostics(results),
         "driver_analysis": driver_analysis(results),
+        "value_of_information": value_of_information(results),
         "scenario_results": run_all_scenarios(config_path, n_worlds=n_worlds, seed=seed),
     }
 
@@ -950,6 +934,7 @@ def compute_outputs(
         summary=summary,
         diagnostics=diagnostics,
         driver_analysis=sim["driver_analysis"],
+        value_of_information=sim["value_of_information"],
         scenario_results=apply_policy_to_scenarios(sim["scenario_results"], policy),
         recommendation=recommendation,
         policy_eligibility=policy_eligibility,
@@ -1078,7 +1063,7 @@ def _render_sidebar(
         n_worlds = st.number_input(
             "Simulation runs",
             min_value=min(1_000, worlds_value),
-            max_value=max(100_000, worlds_value),
+            max_value=MAX_N_WORLDS,
             value=worlds_value,
             step=1_000,
         )
@@ -1095,11 +1080,7 @@ def _render_sidebar(
             index=scenario_names.index(simulation["scenario"]),
             format_func=lambda key: scenario_metadata[key]["label"],
         )
-        st.markdown("**Scenario descriptions**")
-        for name in scenario_names:
-            label = scenario_metadata[name]["label"]
-            description = scenario_metadata[name]["description"]
-            st.caption(f"{label}: {description}")
+        st.caption(scenario_metadata[scenario]["description"])
 
         st.markdown("**Policy guardrails**")
         st.caption(
@@ -1269,8 +1250,13 @@ def _render_masthead(cfg: dict[str, Any], *, scenario_label: str, seed: int, n_w
     )
 
 
-def _render_call_header(outputs: AppOutputs, decision_policy: DecisionPolicyConfig) -> None:
-    """Render the call as the headline, the one marked gap, and the three ruled figures."""
+def _render_call_header(
+    outputs: AppOutputs, decision_policy: DecisionPolicyConfig
+) -> DeltaGenerator:
+    """Render the call as the headline, the one marked gap, and the three ruled figures.
+
+    Returns the column beside the caption, where the brief download goes once it exists.
+    """
 
     snapshot = _selected_option_snapshot(outputs)
     before, marked, after = call_statement(
@@ -1308,10 +1294,12 @@ def _render_call_header(outputs: AppOutputs, decision_policy: DecisionPolicyConf
         "</div></section>",
         unsafe_allow_html=True,
     )
-    st.caption(
+    caption_column, brief_column = st.columns([3, 1])
+    caption_column.caption(
         "Figures count changes from today, so they compare the investments. They leave out the "
         "money the checkout already loses to failures."
     )
+    return brief_column
 
 
 def _render_change_the_call(outputs: AppOutputs, switches: list[AssumptionSwitchRow]) -> None:
@@ -1319,12 +1307,14 @@ def _render_change_the_call(outputs: AppOutputs, switches: list[AssumptionSwitch
 
     st.subheader("What would change the call")
     render_section_copy(
-        "First, what we could learn: the nearest value of one input that changes the pick. "
-        "Then your own limits, and how far each would have to move."
+        "First, the assumptions. Each row says: if this input were X and every other input "
+        "kept its range, the call would change. At most three are here, nearest first. The rest "
+        "are in the Limits and assumptions tab. Then your own limits, and how far each would "
+        "have to move."
     )
     if not switches:
         st.caption("No single input changes the pick anywhere in its range.")
-    group_titles = {"assumption": "If we learned", "limit": "If you moved your limit"}
+    group_titles = {"assumption": "If one input were different", "limit": "If you moved your limit"}
     current_group = ""
     rows_markup = []
     for row in change_the_call_rows(outputs.policy_frontier["frontier_rows"], switches):
@@ -1353,19 +1343,29 @@ def _render_change_the_call(outputs: AppOutputs, switches: list[AssumptionSwitch
         f"</tr></thead><tbody>{body}</tbody></table></div>",
         unsafe_allow_html=True,
     )
+    note = value_of_information_note(
+        outputs.value_of_information, outputs.recommendation.selected_option
+    )
+    if note is not None:
+        st.caption(note)
 
 
-def _render_hero_section(outputs: AppOutputs, current_metadata: dict[str, Any]) -> None:
-    """Render the recommendation summary and payoff distribution section."""
+def _render_payoffs_section(
+    outputs: AppOutputs, scenario_metadata: dict[str, dict[str, str]]
+) -> None:
+    """Render the payoff distribution and the scenario comparison."""
 
-    with st.expander("Plain-language readout"):
-        render_recommendation_summary(outputs, current_metadata)
-
-    st.divider()
     st.subheader("Payoff distribution")
     render_section_copy(
         "Each option is a range from P05 to P95. The circle is expected value and the "
         "diamond is the median. The pick is solid ink, the others are outlines."
+    )
+    render_note_card(
+        "Read this chart",
+        (
+            "A wider range means more uncertainty. A higher P05 means a safer downside. The "
+            "table below has the exact numbers."
+        ),
     )
     render_plotly_figure(
         create_ranked_payoff_profile(
@@ -1374,22 +1374,32 @@ def _render_hero_section(outputs: AppOutputs, current_metadata: dict[str, Any]) 
         )
     )
     st.dataframe(summary_display_table(outputs.summary), width="stretch", hide_index=True)
-    render_note_card(
-        "Read this chart",
-        (
-            "A wider range means more uncertainty. A higher P05 means a safer downside. The "
-            "table below has the exact numbers."
-        ),
+
+    st.subheader("Scenario comparison")
+    render_section_copy(
+        "The options across the declared business scenarios, to show whether the "
+        "recommendation holds beyond one scenario."
+    )
+    render_plotly_figure(
+        create_scenario_comparison(
+            outputs.scenario_results,
+            scenario_metadata,
+            recommended_option=outputs.recommendation.selected_option,
+        )
+    )
+    st.dataframe(
+        scenario_selection_display_table(outputs.scenario_results, scenario_metadata),
+        width="stretch",
+        hide_index=True,
     )
 
 
 def _render_policy_section(
     outputs: AppOutputs,
     decision_policy: Any,
-    scenario_metadata: dict[str, dict[str, str]],
     switches: list[AssumptionSwitchRow],
 ) -> None:
-    """Render the policy-defining charts and the scenario comparison."""
+    """Render the policy-defining charts, the assumption switches and the rule comparison."""
 
     st.subheader("Guardrail eligibility")
     render_section_copy(
@@ -1398,6 +1408,10 @@ def _render_policy_section(
     )
     st.caption(
         f"Active guardrails: {format_guardrails(decision_policy)}. Change them in the sidebar."
+    )
+    render_note_card(
+        "Read this chart",
+        "On the downside panel, points to the right of the dashed line pass. On the regret panel, points to the left of the dashed line pass. If no option passes both, the policy falls back to expected value.",
     )
     render_plotly_figure(
         create_guardrail_chart(
@@ -1411,10 +1425,6 @@ def _render_policy_section(
         eligibility_display_table(outputs.policy_eligibility),
         width="stretch",
         hide_index=True,
-    )
-    render_note_card(
-        "Read this chart",
-        "On the downside panel, points to the right of the dashed line pass. On the regret panel, points to the left of the dashed line pass. If no option passes both, the policy falls back to expected value.",
     )
 
     st.subheader("Policy frontier")
@@ -1436,8 +1446,8 @@ def _render_policy_section(
 
     st.subheader("Assumption switches")
     render_section_copy(
-        "Every value at which the pick changes if we learned one input for certain, nearest "
-        "first. The other inputs keep their full uncertainty."
+        "Each row says: if this input were X and every other input kept its range, the pick "
+        "would change. Nearest first. Correlated inputs are not moved with it."
     )
     if switches:
         st.dataframe(assumption_switch_display_table(switches), width="stretch", hide_index=True)
@@ -1459,43 +1469,24 @@ def _render_policy_section(
         hide_index=True,
     )
 
-    st.subheader("Scenario comparison")
-    render_section_copy(
-        "The options across the declared business scenarios, to show whether the "
-        "recommendation holds beyond one scenario."
-    )
-    render_plotly_figure(
-        create_scenario_comparison(
-            outputs.scenario_results,
-            scenario_metadata,
-            recommended_option=outputs.recommendation.selected_option,
-        )
-    )
-    st.dataframe(
-        scenario_selection_display_table(outputs.scenario_results, scenario_metadata),
-        width="stretch",
-        hide_index=True,
-    )
-    st.divider()
 
-
-def _render_analysis_section(
-    outputs: AppOutputs,
-    analysis: Any,
-    published_governance: PublishedGovernance,
-) -> None:
-    """Render driver analysis, descriptive diagnostics, and stability checks."""
+def _render_analysis_section(outputs: AppOutputs, analysis: Any) -> None:
+    """Render driver analysis and descriptive diagnostics."""
 
     st.subheader("Driver analysis")
     render_section_copy(
         "Descriptive: which inputs move one option's payoff most, after controlling for the "
-        "others. For what would change the call, see the assumption switches above."
+        "others. For what would change the call, see the Limits and assumptions tab."
     )
     selected_option = st.selectbox(
         "Inspect option",
         options=list(OPTION_LABELS.keys()),
         index=list(OPTION_LABELS.keys()).index(outputs.recommendation.selected_option),
         format_func=labeled_option,
+    )
+    render_note_card(
+        "Read this chart",
+        "Positive values mean the parameter tends to help the option as it rises. Negative values mean it tends to hurt. Larger absolute values matter more than small ones.",
     )
     sensitivity_left, sensitivity_right = st.columns([3, 2])
     with sensitivity_left:
@@ -1525,10 +1516,6 @@ def _render_analysis_section(
         )
         if note:
             render_note_card("Driver note", note.replace("`", ""))
-        render_note_card(
-            "Read this chart",
-            "Positive values mean the parameter tends to help the option as it rises. Negative values mean it tends to hurt. Larger absolute values matter more than small ones.",
-        )
     st.caption(
         driver_analysis_interpretation_note(
             outputs.driver_analysis,
@@ -1553,6 +1540,10 @@ def _render_analysis_section(
         hide_index=True,
     )
 
+
+def _render_stability_section(published_governance: PublishedGovernance) -> None:
+    """Render the sampling check on the published case."""
+
     stability = published_governance.stability_summary
     comparison_p05_range = stability["comparison_p05_range_eur"]
     stability_caption = (
@@ -1571,17 +1562,14 @@ def _render_analysis_section(
     st.caption(stability_caption)
     render_stability_summary_cards(stability)
     render_plotly_figure(create_stability_chart(published_governance.stability_runs))
-    st.divider()
 
 
 def _render_reference_section(
     outputs: AppOutputs,
     scenario_metadata: dict[str, dict[str, str]],
     published_governance: PublishedGovernance,
-    selected_policy: DecisionPolicyConfig,
-    current_metadata: dict[str, Any],
     is_custom_config: bool,
-    switches: list[AssumptionSwitchRow],
+    brief_markdown: str,
 ) -> None:
     """Render the reference tabs with provenance, downloads, and raw tables."""
 
@@ -1605,8 +1593,8 @@ def _render_reference_section(
         )
         if is_custom_config:
             st.warning(
-                "These provenance, evidence and freshness details describe the built-in "
-                "published case. This run is exploratory and isn't covered by them."
+                "These provenance, evidence, freshness and stability details describe the "
+                "built-in published case. This run is exploratory and isn't covered by them."
             )
         st.dataframe(
             governance_display_table(published_governance),
@@ -1617,40 +1605,26 @@ def _render_reference_section(
             "Evidence note",
             str(published_governance.evidence_summary["note"]),
         )
+        _render_stability_section(published_governance)
 
     with reference_downloads:
         st.subheader("Board readout")
         render_section_copy(
-            "Export a one-page decision brief for a stakeholder review: the recommendation, the active guardrails, the option payoffs and what would change the call. It matches what the app shows."
+            "The button under the call downloads the one-page decision brief as HTML. This is "
+            "the same brief as Markdown."
         )
-        brief_markdown, brief_html = build_decision_brief(
-            outputs,
-            current_metadata,
-            selected_policy,
-            switches,
+        st.download_button(
+            "Decision brief (Markdown)",
+            data=brief_markdown,
+            file_name="decision_brief.md",
+            mime="text/markdown",
+            help="Paste into a doc, ticket, or wiki.",
         )
-        brief_left, brief_right = st.columns(2)
-        with brief_left:
-            st.download_button(
-                "Decision brief (HTML)",
-                data=brief_html,
-                file_name="decision_brief.html",
-                mime="text/html",
-                help="Open in a browser and print to PDF for a slide-ready one-pager.",
-            )
-        with brief_right:
-            st.download_button(
-                "Decision brief (Markdown)",
-                data=brief_markdown,
-                file_name="decision_brief.md",
-                mime="text/markdown",
-                help="Paste into a doc, ticket, or wiki.",
-            )
 
         st.subheader("Downloads")
         render_section_copy(
-            "CSV downloads for outside review or further analysis. The tables below match "
-            "the main views, with exact values."
+            "CSV downloads for outside review or further analysis. The raw tables below add the "
+            "diagnostics, the second frontier and every option in every scenario."
         )
         download_left, download_middle, download_third, download_right = st.columns(4)
         with download_left:
@@ -1683,23 +1657,9 @@ def _render_reference_section(
             )
 
         with st.expander("Raw tables", expanded=False):
-            st.markdown("**Summary**")
-            st.dataframe(summary_display_table(outputs.summary), width="stretch", hide_index=True)
-            st.markdown("**Guardrail eligibility**")
-            st.dataframe(
-                eligibility_display_table(outputs.policy_eligibility),
-                width="stretch",
-                hide_index=True,
-            )
             st.markdown("**Diagnostics**")
             st.dataframe(
                 diagnostics_display_table(outputs.diagnostics),
-                width="stretch",
-                hide_index=True,
-            )
-            st.markdown("**Policy frontier**")
-            st.dataframe(
-                frontier_display_table(pd.DataFrame(outputs.policy_frontier["frontier_rows"])),
                 width="stretch",
                 hide_index=True,
             )
@@ -1804,7 +1764,7 @@ def render_app() -> None:
         outputs=outputs,
     )
 
-    _render_call_header(outputs, selected_policy)
+    brief_column = _render_call_header(outputs, selected_policy)
     with st.spinner("Testing each input for the value that would change the call."):
         grid = _compute_assumption_grid(str(config_path), n_worlds, seed, scenario)
     switches = assumption_switches(grid, selected_policy, outputs.recommendation.selected_option)
@@ -1817,18 +1777,29 @@ def render_app() -> None:
         selected_policy=selected_policy,
         is_custom_config=is_custom_config,
     )
-    _render_hero_section(outputs, current_metadata)
-    _render_policy_section(outputs, selected_policy, scenario_metadata, switches)
-    _render_analysis_section(outputs, analysis, published_governance)
-    _render_reference_section(
-        outputs,
-        scenario_metadata,
-        published_governance,
-        selected_policy,
-        current_metadata,
-        is_custom_config,
-        switches,
+    brief_markdown, brief_html = build_decision_brief(
+        outputs, current_metadata, selected_policy, switches
     )
+    brief_column.download_button(
+        "Decision brief (HTML)",
+        data=brief_html,
+        file_name="decision_brief.html",
+        mime="text/html",
+        help="Open in a browser and print to PDF for a slide-ready one-pager.",
+    )
+    payoffs_tab, limits_tab, drivers_tab, reference_tab = st.tabs(
+        ["Payoffs", "Limits and assumptions", "Drivers (descriptive)", "Reference"]
+    )
+    with payoffs_tab:
+        _render_payoffs_section(outputs, scenario_metadata)
+    with limits_tab:
+        _render_policy_section(outputs, selected_policy, switches)
+    with drivers_tab:
+        _render_analysis_section(outputs, analysis)
+    with reference_tab:
+        _render_reference_section(
+            outputs, scenario_metadata, published_governance, is_custom_config, brief_markdown
+        )
 
 
 def _load_json(path: Path) -> dict[str, Any]:

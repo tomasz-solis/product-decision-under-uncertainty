@@ -72,9 +72,9 @@ Where: `simulator/policy.py::select_recommendation` and `simulator/config.yaml` 
 
 Holds one uncertain input at one value at a time, across its own low-to-high range, while every other input keeps its sampled values. Applies the policy at each value and records where the selected option changes. Lognormal inputs run from P05 to P95.
 
-Why: it answers "which input, if we learned it, would change the call?" Rank correlation cannot answer that. An input can drive one option's payoff and never change which option is picked.
+Why: it answers "if this input were X and every other input kept its range, would the call change?" Rank correlation cannot answer that. An input can drive one option's payoff and never change which option is picked.
 
-Limits: it moves one input at a time. It reuses the same sampled worlds, runs the model at 9 or 10 values per input and interpolates the option figures between them, so a switch point is accurate to about 2% of the input's range. Learning an input also removes its uncertainty, so an option can switch in by clearing the guardrails without the highest expected value. The table gives the reason for each switch.
+Limits: it moves one input at a time. Correlated partners are not moved: when an input is held at a value, the inputs correlated with it keep their sampled values. It reuses the same sampled worlds, runs the model at 9 or 10 values per input and interpolates the option figures between them, so a switch point is accurate to about 2% of the input's range. Holding an input at one value also removes its uncertainty, so an option can switch in by clearing the guardrails without the highest expected value. The table gives the reason for each switch.
 
 Where: `simulator/assumption_switches.py::assumption_switches` and `artifacts/case_study/assumption_switches.json`.
 
