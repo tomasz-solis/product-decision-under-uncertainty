@@ -350,7 +350,6 @@ hr {
 }
 
 /* --- Evidence blocks: flat, ruled, square ----------------------------------- */
-[data-testid="stPlotlyChart"],
 [data-testid="stDataFrame"],
 [data-testid="stExpander"],
 [data-testid="stMetric"] {
@@ -360,9 +359,12 @@ hr {
     border-radius: 0;
 }
 
-[data-testid="stPlotlyChart"] {
+/* Streamlit fixes this container to the chart's height, so the line and the space
+   above the chart have to sit outside that height or the chart's last pixels are cut. */
+[data-testid="stElementContainer"]:has([data-testid="stPlotlyChart"]) {
+    box-sizing: content-box;
+    border-top: 1px solid var(--rule);
     padding-top: 0.75rem;
-    margin-bottom: 1.5rem;
 }
 
 [data-testid="stDataFrame"] {
