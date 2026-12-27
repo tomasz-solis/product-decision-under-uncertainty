@@ -5,11 +5,16 @@ from __future__ import annotations
 import importlib
 import sys
 
+import pytest
 
-def test_analytics_and_presentation_import_without_streamlit() -> None:
+
+def test_analytics_and_presentation_import_without_streamlit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Utility modules should stay import-safe outside the app entrypoint."""
 
-    sys.modules.pop("streamlit", None)
+    # monkeypatch puts Streamlit back afterwards. It cannot be imported twice in one process.
+    monkeypatch.delitem(sys.modules, "streamlit", raising=False)
     analytics = importlib.import_module("simulator.analytics")
     presentation = importlib.import_module("simulator.presentation")
     output_utils = importlib.import_module("simulator.output_utils")
