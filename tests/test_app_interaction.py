@@ -4,18 +4,6 @@ from __future__ import annotations
 
 import inspect
 
-from app import (
-    _compute_simulation,
-    _evidence_candidate_value,
-    _overlay_evidence,
-    _overridden_input_labels,
-    _verdict_line,
-    build_config_from_form,
-    build_decision_brief,
-    compute_outputs,
-    format_guardrails,
-    guardrail_widget_bounds,
-)
 from simulator.analytics import (
     decision_diagnostics,
     driver_analysis,
@@ -49,6 +37,16 @@ from simulator.simulation import (
     run_simulation,
     status_quo_failure_loss,
 )
+from ui.brief import _verdict_line, build_decision_brief
+from ui.common import format_guardrails
+from ui.compute import _compute_simulation, compute_outputs
+from ui.data_source import (
+    _evidence_candidate_value,
+    _overlay_evidence,
+    build_config_from_form,
+    overridden_input_labels,
+)
+from ui.sidebar import guardrail_widget_bounds
 
 
 def _build_outputs(
@@ -314,11 +312,11 @@ def test_scenario_notice_names_only_the_inputs_the_user_changed() -> None:
     """A scenario that replaces a user's value has to be named. An unchanged one does not."""
 
     cfg = load_config(CONFIG_PATH)
-    assert _overridden_input_labels(cfg, "reliability_crisis") == []
+    assert overridden_input_labels(cfg, "reliability_crisis") == []
     cfg["params"]["baseline_failure_rate"]["mode"] = 0.12
     cfg["simulation"]["annual_volume"] = 400_000
-    assert _overridden_input_labels(cfg, "mid_range_pressure") == []
-    assert _overridden_input_labels(cfg, "reliability_crisis") == [
+    assert overridden_input_labels(cfg, "mid_range_pressure") == []
+    assert overridden_input_labels(cfg, "reliability_crisis") == [
         "Checkout failure rate",
         "Annual volume",
     ]

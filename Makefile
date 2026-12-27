@@ -32,7 +32,7 @@ format: ## Auto-format the codebase with ruff.
 	uv run ruff format .
 
 type: ## Run static type checks with mypy.
-	uv run mypy app.py simulator tests
+	uv run mypy app.py ui simulator tests
 
 check: lint type test ## Run lint, type, and test gates.
 

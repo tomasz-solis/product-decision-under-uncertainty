@@ -52,7 +52,7 @@ Stick with a standard DCF business case when you have historical outcomes to reg
 
 ```mermaid
 graph TD
-    app["app.py\n(Streamlit UI)"]
+    app["app.py · ui/\n(Streamlit UI)"]
     config["simulator/config\n(load · validate · scenarios)"]
     sim["simulator/simulation\n(Monte Carlo · options)"]
     analytics["simulator/analytics\n(summarize · sensitivity · drivers)"]
@@ -95,7 +95,7 @@ uv run streamlit run app.py                                  # the app (or: make
 uv run python scripts/generate_case_study_artifacts.py       # published artifacts (or: make artifacts)
 uv run pytest -q                                             # tests
 uv run --extra dev ruff check .
-uv run --extra dev mypy app.py simulator tests
+uv run --extra dev mypy app.py ui simulator tests
 ```
 
 If you activated a virtual environment by hand and it isn't this project's `.venv`, `uv` warns about the mismatch. Either run `source .venv/bin/activate`, or add `--active`:

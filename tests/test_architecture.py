@@ -25,4 +25,4 @@ def test_app_exposes_a_single_render_entrypoint() -> None:
 
     app = importlib.import_module("app")
     assert callable(app.render_app)
-    assert callable(app.published_case_caption)
+    assert callable(importlib.import_module("ui.call").published_case_caption)

@@ -6,8 +6,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from app import PublishedGovernance, governance_warning_message, published_case_caption
+from simulator.app_state import PublishedGovernance
 from simulator.output_utils import build_run_context
+from ui.call import governance_warning_message, published_case_caption
 
 
 def test_build_run_context_marks_exploratory_reruns() -> None:
@@ -54,7 +55,8 @@ def test_build_run_context_names_changed_guardrails_and_inputs() -> None:
 def test_app_source_uses_selected_run_language() -> None:
     """The app should separate the published case from interactive reruns."""
 
-    source = Path("app.py").read_text(encoding="utf-8")
+    files = [Path("app.py"), *sorted(Path("ui").glob("*.py"))]
+    source = "\n".join(path.read_text(encoding="utf-8") for path in files)
 
     assert "Base run summary" not in source
     assert "build_run_context" in source

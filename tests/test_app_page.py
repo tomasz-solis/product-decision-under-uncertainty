@@ -12,11 +12,11 @@ import streamlit
 import yaml
 from streamlit.testing.v1 import AppTest
 
-import app
 from simulator.assumption_switches import assumption_grid
 from simulator.config import load_config, validate_config
 from simulator.project_paths import CONFIG_PATH
 from simulator.simulation import run_simulation
+from ui import data_source
 
 _ZERO_WIDTH = ("do_nothing_drift_cost_eur", "baseline_failure_rate")
 
@@ -185,7 +185,7 @@ def test_a_bad_config_names_the_problem(monkeypatch: pytest.MonkeyPatch, name: s
     raw, problem = _BAD_FILES[name]
     _upload(monkeypatch, raw)
 
-    path, key, error = app._resolve_data_source()
+    path, key, error = data_source.resolve_data_source()
 
     assert (path, key) == (Path(CONFIG_PATH), "default")
     assert error is not None and problem in _plain(error)
@@ -197,7 +197,7 @@ def test_config_error_escapes_the_text_it_repeats(monkeypatch: pytest.MonkeyPatc
     hostile = "<img src=x> ![a](http://x) `b` $c$"
     _upload(monkeypatch, _config_bytes(**{hostile: 1}))
 
-    error = app._resolve_data_source()[2]
+    error = data_source.resolve_data_source()[2]
 
     assert error is not None and hostile in _plain(error)
     assert r"\<img src\=x\> \!\[a\]\(http\:\/\/x\) \`b\` \$c\$" in error
@@ -213,9 +213,9 @@ def test_an_unexpected_error_is_not_reported_as_a_bad_config(
     def broken(cfg: object) -> None:
         raise RuntimeError("bug")
 
-    monkeypatch.setattr(app, "validate_config", broken)
+    monkeypatch.setattr(data_source, "validate_config", broken)
     with pytest.raises(RuntimeError, match="bug"):
-        app._resolve_data_source()
+        data_source.resolve_data_source()
 
 
 def test_proxy_overlay_says_why_it_cannot_apply(tmp_path: Path) -> None:
@@ -226,7 +226,7 @@ def test_proxy_overlay_says_why_it_cannot_apply(tmp_path: Path) -> None:
     path = tmp_path / "constant.yaml"
     path.write_text(yaml.safe_dump(cfg, sort_keys=False), encoding="utf-8")
 
-    error = app._apply_evidence_overlay(path)[2]
+    error = data_source._apply_evidence_overlay(path)[2]
 
     assert error is not None and "triangular baseline_failure_rate" in _plain(error)
 
